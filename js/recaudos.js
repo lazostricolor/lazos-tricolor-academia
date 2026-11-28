@@ -9,7 +9,15 @@ let editRecaudoId = null;
 let aporteRecaudoId = null;
 let aporteAlumnaId = null;
 
+// IDs (string) de alumnas que NO van a la actividad: quedan fuera del recaudo y de sus totales.
+function _excluidasRecaudo(rec){
+  const m = {};
+  ((rec && rec.excluidas) || []).forEach(function(id){ m[String(id)] = true; });
+  return m;
+}
+
 // Alumnas que participan de un recaudo: si tiene catDanza, solo esa categoría; si no, todas.
+// Quita las marcadas como "no va" (rec.excluidas).
 // Además incluye a RETIRADAS que ya tienen un aporte registrado, para conservar su historial.
 function _alumnasRecaudo(rec){
   let activas;
@@ -18,6 +26,8 @@ function _alumnasRecaudo(rec){
   } else {
     activas = DB.alumnos.slice();
   }
+  const fuera = _excluidasRecaudo(rec);
+  activas = activas.filter(function(a){ return !fuera[String(a.id)]; });
   const idsActivas = {};
   activas.forEach(function(a){ idsActivas[String(a.id)]=true; });
   // Retiradas con aporte (monto > 0) o con boletas pedidas → conservarlas en la lista
@@ -54,6 +64,71 @@ function reabrirRecaudo(id){
   if(!confirm('¿Reabrir el recaudo "'+rec.nombre+'"?')) return;
   rec.cerrado=false; rec.fechaCerrado=''; rec._editTs=Date.now();
   _saveRecaudos(); renderRecaudos(); toast('🔓 Recaudo reabierto');
+}
+
+function _recaudoPorId(id){
+  return (DB.recaudos||[]).find(function(r){ return String(r.id)===String(id); });
+}
+function _nombreAlumnaRec(id){
+  const a = todosLosAlumnos().find(function(x){ return String(x.id)===String(id); });
+  return a ? a.nombre : 'Alumna';
+}
+
+// Marcar que una alumna NO va a la actividad → sale de la lista y de los totales
+function excluirAlumnaRecaudo(rid, aid){
+  const rec = _recaudoPorId(rid);
+  if(!rec || rec.cerrado) return;
+  const ap = _aporteDe(rec, aid);
+  if(Number(ap.monto) > 0 || Number(ap.cantidad) > 0){
+    toast('Tiene un aporte o boletas registradas. Primero borra su aporte (✏️ → Borrar).','err');
+    return;
+  }
+  const nombre = _nombreAlumnaRec(aid);
+  if(!confirm('¿'+nombre+' NO va a "'+rec.nombre+'"?\n\nSale de la lista y de los totales del recaudo. Puedes volver a incluirla cuando quieras.')) return;
+  const ex = (rec.excluidas||[]).map(String);
+  if(ex.indexOf(String(aid)) < 0) ex.push(String(aid));
+  rec.excluidas = ex;
+  rec._editTs = Date.now();
+  _saveRecaudos(); renderRecaudos();
+  toast('🚫 '+nombre.split(' ')[0]+' no va a la actividad');
+}
+
+function incluirAlumnaRecaudo(rid, aid){
+  const rec = _recaudoPorId(rid);
+  if(!rec || rec.cerrado) return;
+  rec.excluidas = (rec.excluidas||[]).map(String).filter(function(x){ return x!==String(aid); });
+  rec._editTs = Date.now();
+  _saveRecaudos(); renderRecaudos();
+  toast('↩️ '+_nombreAlumnaRec(aid).split(' ')[0]+' vuelve al recaudo');
+}
+
+// Lleva las alumnas que SÍ van (activas, sin las excluidas) al modal de Presentaciones.
+// Si el recaudo ya se envió antes, abre esa misma presentación para actualizar el elenco.
+function enviarRecaudoAPresentaciones(rid){
+  const rec = _recaudoPorId(rid);
+  if(!rec) return;
+  const idsActivas = {};
+  DB.alumnos.forEach(function(a){ idsActivas[String(a.id)] = true; });
+  const participantes = _alumnasRecaudo(rec)
+    .filter(function(a){ return idsActivas[String(a.id)]; })
+    .map(function(a){ return a.id; });
+  if(!participantes.length){ toast('No hay alumnas para enviar','err'); return; }
+
+  const idx = rec.presId ? DB.presentaciones.findIndex(function(p){ return p.id===rec.presId; }) : -1;
+  abrirModalPresentacion(idx>=0 ? idx : null);
+  if(idx < 0){
+    document.getElementById('ev-titulo').value = rec.nombre||'';
+    document.getElementById('ev-desc').value   = rec.desc||'';
+  }
+  const filtro = document.getElementById('ev-catFiltro');
+  if(filtro) filtro.value = rec.catDanza||'';
+  // El elenco queda con las alumnas del recaudo (las que no van quedan sin marcar)
+  _elencoPreseleccion = participantes;
+  const cont = document.getElementById('ev-alumnas-check');
+  if(cont) cont.innerHTML = '';
+  _renderElencoCheck();
+  _presDesdeRecaudo = String(rec.id);
+  toast(idx>=0 ? '🎭 Actualiza el elenco y guarda' : '🎭 Completa fecha, hora y lugar, y guarda');
 }
 
 function _saveRecaudos(){
@@ -294,7 +369,7 @@ function renderRecaudos(){
     });
     var porCobrar = Math.max(0,totalPedido-totalRec);
     var metaTotal = bol ? totalPedido
-      : (Number(rec.metaTotal)||(rec.metaAlumna>0?Number(rec.metaAlumna)*alumnas.length:0));
+      : (rec.metaAlumna>0 ? Number(rec.metaAlumna)*alumnas.length : (Number(rec.metaTotal)||0));
     var pctTotal=metaTotal>0?Math.min(100,Math.round(totalRec/metaTotal*100)):0;
     var barColor=pctTotal>=100?'var(--success)':pctTotal>=60?'#f4a916':'var(--primary)';
     var badge = cerrado ? '<span class="rec-badge cerrado">🔒 Cerrado'+(rec.fechaCerrado?' '+rec.fechaCerrado:'')+'</span>'
@@ -321,7 +396,8 @@ function renderRecaudos(){
       var ap=_aporteDe(rec,a.id);
       var monto=Number(ap.monto)||0, cant=Number(ap.cantidad)||0;
       var nombre=a.nombre.split(' ').slice(0,2).join(' ');
-      var btn = cerrado ? '' : '<button class="rec-alumna-btn rec-btn-aporte" data-rid="'+rec.id+'" data-aid="'+a.id+'">'+(bol&&!cant?'➕':'✏️')+'</button>';
+      var btn = cerrado ? '' : '<button class="rec-alumna-btn rec-btn-aporte" data-rid="'+rec.id+'" data-aid="'+a.id+'">'+(bol&&!cant?'➕':'✏️')+'</button>'
+        +(monto>0||cant>0 ? '' : '<button class="rec-alumna-btn rec-btn-excluir" data-rid="'+rec.id+'" data-aid="'+a.id+'" title="No va a la actividad">🚫</button>');
       var nota = ap.nota?'<span style="font-size:10px;color:var(--text2);max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(ap.nota)+'">'+esc(ap.nota)+'</span>':'';
       if(bol){
         var tot=cant*valorB, saldo=Math.max(0,tot-monto);
@@ -346,6 +422,21 @@ function renderRecaudos(){
       }
     });
 
+    var excluidasLista = (rec.excluidas||[]).map(function(id){
+      return todosLosAlumnos().find(function(x){ return String(x.id)===String(id); });
+    }).filter(Boolean);
+    var bloqueNoVan = excluidasLista.length
+      ? '<div style="margin-top:10px;border:1px dashed var(--border);border-radius:10px;padding:8px 14px">'
+          +'<div style="font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">🚫 No van ('+excluidasLista.length+')</div>'
+          +excluidasLista.map(function(a){
+            return '<div class="rec-alumna-row" style="opacity:.6">'
+              +'<span class="rec-alumna-nombre" style="text-decoration:line-through">'+esc(a.nombre.split(' ').slice(0,2).join(' '))+'</span>'
+              +(cerrado?'':'<button class="rec-alumna-btn rec-btn-incluir" data-rid="'+rec.id+'" data-aid="'+a.id+'" title="Volver a incluir">↩️</button>')
+            +'</div>';
+          }).join('')
+        +'</div>'
+      : '';
+
     var vacio = soloPendientes
       ? (bol?'✅ Nadie debe boletas':'✅ Todas han aportado')
       : 'Sin alumnas en este recaudo';
@@ -363,10 +454,12 @@ function renderRecaudos(){
           +stat('Participación', countPagaron+'/'+alumnas.length,'var(--primary)')
         +'</div>';
 
-    var acciones = cerrado
+    var yaEnviado = rec.presId && DB.presentaciones.some(function(p){ return p.id===rec.presId; });
+    var btnPres = '<button class="btn btn-ghost btn-sm rec-btn-pres" data-rid="'+rec.id+'" title="'+(yaEnviado?'Actualizar elenco en Presentaciones':'Enviar a Presentaciones')+'">🎭 '+(yaEnviado?'Actualizar':'A Presentaciones')+'</button>';
+    var acciones = btnPres + (cerrado
       ? '<button class="btn btn-ghost btn-sm rec-btn-reabrir" data-rid="'+rec.id+'" title="Reabrir recaudo">🔓 Reabrir</button>'
       : (vencido?'<button class="btn btn-primary btn-sm rec-btn-cerrar" data-rid="'+rec.id+'" title="Cerrar recaudo">🔒 Cerrar</button>':'')
-        +'<button class="btn btn-ghost btn-sm btn-icon rec-btn-editar" data-rid="'+rec.id+'">✏️</button>';
+        +'<button class="btn btn-ghost btn-sm btn-icon rec-btn-editar" data-rid="'+rec.id+'">✏️</button>');
 
     html+='<div class="rec-card"'+(cerrado?' style="opacity:.85"':'')+'>'
       +'<div class="rec-card-header">'
@@ -408,6 +501,7 @@ function renderRecaudos(){
             +'<div style="border:1px solid var(--border);border-radius:10px;overflow:hidden">'
               +'<div style="padding:4px 14px">'+(filasAlumnas||'<div style="padding:16px;text-align:center;color:var(--success);font-size:13px;font-weight:600">'+vacio+'</div>')+'</div>'
             +'</div>'
+            +bloqueNoVan
           +'</div>'
         +'</div>'
       +'</div>'
@@ -425,6 +519,9 @@ function renderRecaudos(){
     else if((b=t('.rec-btn-cerrar')))  cerrarRecaudo(b.dataset.rid);
     else if((b=t('.rec-btn-reabrir'))) reabrirRecaudo(b.dataset.rid);
     else if((b=t('.rec-btn-eliminar'))) eliminarRecaudo(b.dataset.rid);
+    else if((b=t('.rec-btn-excluir')))  excluirAlumnaRecaudo(b.dataset.rid, b.dataset.aid);
+    else if((b=t('.rec-btn-incluir')))  incluirAlumnaRecaudo(b.dataset.rid, b.dataset.aid);
+    else if((b=t('.rec-btn-pres')))     enviarRecaudoAPresentaciones(b.dataset.rid);
   };
 
   // Gráficos de barras horizontales por recaudo
