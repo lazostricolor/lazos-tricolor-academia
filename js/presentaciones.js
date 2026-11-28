@@ -108,8 +108,12 @@ function renderPresentaciones(){
     });
   },80);
 }
+// Si el modal se abrió desde Recaudos (🎭), id del recaudo para enlazarlo al guardar
+let _presDesdeRecaudo = null;
+
 function abrirModalPresentacion(idx=null){
   editPresId=idx;
+  _presDesdeRecaudo = null;
   document.getElementById('modal-pres-title').textContent=idx!==null?'Editar Presentación':'Nueva Presentación';
   const filtro=document.getElementById('ev-catFiltro'); if(filtro) filtro.value='';
   if(idx!==null){
@@ -195,8 +199,16 @@ function guardarPresentacion(){
   }
   else { ev.id = 'pres_'+Date.now(); ev._editTs = Date.now(); DB.presentaciones.push(ev); }
   tsSeccion('presentaciones'); DB._ts_presentaciones=Date.now();
+  // Enlazar con el recaudo de origen, para que el botón 🎭 actualice esta misma presentación
+  const recOrigen = _presDesdeRecaudo && (DB.recaudos||[]).find(function(r){ return String(r.id)===_presDesdeRecaudo; });
+  if(recOrigen){
+    recOrigen.presId = ev.id; recOrigen._editTs = Date.now();
+    tsSeccion('recaudos'); DB._ts_recaudos = Date.now();
+  }
+  _presDesdeRecaudo = null;
   cerrarModal('modal-presentacion');
   renderPresentaciones();
+  if(recOrigen) renderRecaudos();
   toast('⏳ Guardando...');
   saveAll().then(function(ok){ toast(ok?'✅ Presentación guardada':'⚠️ Guardado local — reintentando...', ok?'ok':'info'); });
 }
