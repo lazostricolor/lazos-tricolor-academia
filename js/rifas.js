@@ -21,6 +21,103 @@ function _fmt2(n){
   return num<10 ? '0'+num : String(num);
 }
 
+// ── Rifa ALEATORIA (tipo 'libre'): los números los escribe Alfredo, sin límite 00-99 ──
+// rifa.tipo='libre', rifa.bolsa=['0347','1289',...] (lista opcional de números de la rifa),
+// rifa.cifras = ancho para rellenar con ceros. Rifas sin tipo siguen siendo clásicas 00-99.
+function _esLibre(rifa){ return !!rifa && rifa.tipo==='libre'; }
+
+function _fmtR(rifa, n){
+  if(!_esLibre(rifa)) return _fmt2(n);
+  var s = String(n).trim();
+  if(!/^\d+$/.test(s)) return s;
+  s = String(parseInt(s,10));
+  var c = Math.max(2, Number(rifa.cifras)||2);
+  while(s.length<c) s = '0'+s;
+  return s;
+}
+
+function _mismoNum(a, b){
+  if(a===null||a===undefined||b===null||b===undefined) return false;
+  var x=parseInt(a,10), y=parseInt(b,10);
+  return (isNaN(x)||isNaN(y)) ? String(a)===String(b) : x===y;
+}
+
+function _ordenNum(a, b){
+  var na=parseInt(a,10), nb=parseInt(b,10);
+  if(isNaN(na)||isNaN(nb)) return String(a).localeCompare(String(b));
+  return na-nb;
+}
+
+// Texto pegado (comas, espacios, saltos de línea) → números únicos por valor
+function _parsearNumeros(txt){
+  var vistos={}, nums=[], repetidos=[];
+  String(txt||'').split(/[^0-9]+/).forEach(function(p){
+    if(p==='') return;
+    var k=parseInt(p,10);
+    if(vistos[k]){ repetidos.push(p); return; }
+    vistos[k]=true; nums.push(p);
+  });
+  return {nums:nums, repetidos:repetidos};
+}
+
+// Todos los números de la rifa: clásica 00-99; aleatoria = su lista (null si no tiene lista)
+function _universoRifa(rifa){
+  if(!_esLibre(rifa)){
+    var u=[]; for(var n=0;n<=99;n++) u.push(_fmt2(n)); return u;
+  }
+  return (rifa.bolsa&&rifa.bolsa.length) ? rifa.bolsa.slice() : null;
+}
+
+// Números del universo que nadie tiene (null si la rifa aleatoria no tiene lista)
+function _libresRifa(rifa){
+  var u=_universoRifa(rifa);
+  if(!u) return null;
+  var asig={};
+  Object.values(rifa.nums||{}).forEach(function(a){
+    (a.numeros||[]).forEach(function(n){ var v=parseInt(n,10); asig[isNaN(v)?'s'+n:'#'+v]=true; });
+  });
+  return u.filter(function(n){ var v=parseInt(n,10); return !asig[isNaN(v)?'s'+n:'#'+v]; });
+}
+
+// Si cambia el ancho (cifras), reescribe números, claves de pago y ganador con el formato nuevo
+function _normalizarNumsRifa(rifa){
+  Object.values(rifa.nums||{}).forEach(function(a){
+    var pm=_numsPagados(a), nuevosPag={};
+    a.numeros=(a.numeros||[]).map(function(n){
+      var f=_fmtR(rifa,n);
+      if(pm[String(n)]!==undefined) nuevosPag[f]=pm[String(n)];
+      return f;
+    });
+    a.pagados=nuevosPag; delete a.pagado; delete a.fechaPago;
+  });
+  if(rifa.ganador!==null&&rifa.ganador!==undefined&&rifa.ganador!=='') rifa.ganador=_fmtR(rifa,rifa.ganador);
+}
+
+function _rifaEnEdicion(){
+  return (DB.rifas||[]).find(function(r){return r.id===numsRifaId;});
+}
+
+function _ajustarModalNums(rifa){
+  var libre=_esLibre(rifa);
+  var inp=document.getElementById('nums-nuevo');
+  if(inp) inp.placeholder = libre ? 'Ej: 0347, 1289' : 'Ej: 47 o 00';
+  var rnd=document.getElementById('nums-rnd-wrap');
+  if(rnd) rnd.style.display = (libre && !_universoRifa(rifa)) ? 'none' : 'inline-flex';
+}
+
+function toggleRifaTipo(){
+  var libre = document.getElementById('rif-tipo').value==='libre';
+  document.getElementById('rif-bolsa-wrap').style.display = libre ? 'block' : 'none';
+  contarBolsaRifa();
+}
+
+function contarBolsaRifa(){
+  var el=document.getElementById('rif-bolsa-cnt');
+  if(!el) return;
+  var p=_parsearNumeros(document.getElementById('rif-bolsa').value);
+  el.textContent = p.nums.length + ' números' + (p.repetidos.length ? ' · '+p.repetidos.length+' repetido(s) se ignorarán' : '');
+}
+
 function _numsPagados(asig){
   if(asig.pagados) return asig.pagados;
   var out={};
@@ -74,6 +171,8 @@ function abrirModalRifa(id){
     document.getElementById('rif-total-nums').value = r.totalNums||'';
     document.getElementById('rif-meta').value     = r.meta||'';
     document.getElementById('rif-desc').value     = r.desc||'';
+    document.getElementById('rif-tipo').value     = _esLibre(r) ? 'libre' : 'clasica';
+    document.getElementById('rif-bolsa').value    = (r.bolsa||[]).join(', ');
   } else {
     document.getElementById('modal-rifa-title').textContent = 'Nueva Rifa';
     document.getElementById('rif-nombre').value   = '';
@@ -84,7 +183,10 @@ function abrirModalRifa(id){
     document.getElementById('rif-total-nums').value = '';
     document.getElementById('rif-meta').value     = '';
     document.getElementById('rif-desc').value     = '';
+    document.getElementById('rif-tipo').value     = 'clasica';
+    document.getElementById('rif-bolsa').value    = '';
   }
+  toggleRifaTipo();
   abrirModal('modal-rifa');
 }
 
@@ -96,7 +198,31 @@ function guardarRifa(){
   if(!nombre){ toast('El nombre de la rifa es obligatorio','err'); return; }
   if(!sorteo){ toast('La fecha del sorteo es obligatoria','err'); return; }
   if(!DB.rifas) DB.rifas=[];
-  const totalNums = Number(document.getElementById('rif-total-nums').value)||0;
+
+  // Tipo: clásica (00-99) o aleatoria (números escritos a mano, sin límite)
+  const tipo = document.getElementById('rif-tipo').value==='libre' ? 'libre' : 'clasica';
+  let bolsa = [], cifras = 2;
+  if(tipo==='libre'){
+    const pb = _parsearNumeros(document.getElementById('rif-bolsa').value);
+    cifras = pb.nums.reduce(function(m,x){ return Math.max(m, x.length); }, 2);
+    const tmp = {tipo:'libre', cifras:cifras};
+    bolsa = pb.nums.map(function(x){ return _fmtR(tmp,x); }).sort(_ordenNum);
+    if(pb.repetidos.length) toast('Se ignoraron '+pb.repetidos.length+' número(s) repetido(s) en la lista','info');
+    // Números ya asignados que quedarían por fuera de la nueva lista
+    const prev = editRifaId ? (DB.rifas||[]).find(function(x){return x.id===editRifaId;}) : null;
+    if(prev && bolsa.length){
+      const enBolsa = {};
+      bolsa.forEach(function(x){ enBolsa[parseInt(x,10)] = true; });
+      const fuera = [];
+      Object.values(prev.nums||{}).forEach(function(a){
+        (a.numeros||[]).forEach(function(n){ if(!enBolsa[parseInt(n,10)]) fuera.push(n); });
+      });
+      if(fuera.length && !confirm('⚠️ Estos números ya están asignados pero NO están en la lista:\n'+fuera.join(', ')+'\n\n¿Guardar de todas formas?')) return;
+    }
+  }
+
+  let totalNums = Number(document.getElementById('rif-total-nums').value)||0;
+  if(tipo==='libre' && !totalNums && bolsa.length) totalNums = bolsa.length;
   const meta = Number(document.getElementById('rif-meta').value)||(totalNums*valorNum)||0;
   const obj = {
     nombre,
@@ -104,12 +230,17 @@ function guardarRifa(){
     inicio:   document.getElementById('rif-inicio').value,
     sorteo,
     valorNum, totalNums, meta,
-    desc:     document.getElementById('rif-desc').value.trim()
+    desc:     document.getElementById('rif-desc').value.trim(),
+    tipo, bolsa, cifras
     // ⚠️ NUNCA incluir nums ni ganador aquí: al editar deben conservarse intactos
   };
   if(editRifaId){
     const idx = DB.rifas.findIndex(function(x){return x.id===editRifaId;});
-    if(idx>=0) DB.rifas[idx] = Object.assign(DB.rifas[idx], obj);
+    if(idx>=0){
+      const cambiaFormato = (Number(DB.rifas[idx].cifras)||2)!==cifras || (DB.rifas[idx].tipo||'clasica')!==tipo;
+      DB.rifas[idx] = Object.assign(DB.rifas[idx], obj);
+      if(cambiaFormato) _normalizarNumsRifa(DB.rifas[idx]);
+    }
   } else {
     obj.id = String(Date.now());
     obj.ganador = null;
@@ -159,13 +290,11 @@ function _renderChipsNums(){
     cont.innerHTML = '<span style="font-size:12px;color:var(--text2)">Aún sin números. Agrégalos arriba.</span>';
     return;
   }
-  var ordenados = numsEnEdicion.slice().sort(function(a,b){
-    var na=isNaN(a)?a:Number(a), nb=isNaN(b)?b:Number(b);
-    return na>nb?1:na<nb?-1:0;
-  });
+  var rifaE = _rifaEnEdicion();
+  var ordenados = numsEnEdicion.slice().sort(_ordenNum);
   cont.innerHTML = ordenados.map(function(n){
     return '<span style="display:inline-flex;align-items:center;gap:5px;background:var(--card);border:1.5px solid var(--primary);color:var(--primary);border-radius:8px;padding:5px 8px;font-size:13px;font-weight:700">'
-      + _fmt2(n)
+      + _fmtR(rifaE, n)
       + '<span style="cursor:pointer;font-size:12px;opacity:.7" onclick="quitarNumEdicion(\'' + n + '\')" title="Quitar">🗑️</span>'
       + '</span>';
   }).join('');
@@ -175,17 +304,26 @@ function agregarNumManual(){
   var el = document.getElementById('nums-nuevo');
   var raw = (el.value||'').trim();
   if(raw===''){ return; }
-  var num = parseInt(raw,10);
-  if(isNaN(num) || num<0 || num>99){ toast('Ingresa un número entre 00 y 99','err'); return; }
-  var val = _fmt2(num);   // normalizar: "5" → "05"
-  // ¿ya está en la lista? (comparar por valor, no por texto)
-  var yaEsta = numsEnEdicion.some(function(x){ return parseInt(x,10)===num; });
-  if(yaEsta){ toast('El número '+val+' ya está en la lista','info'); el.value=''; return; }
-  // ¿ya lo tiene otra persona en esta rifa?
-  var dueno = _duenoDeNumero(numsRifaId, val, numsAlumnaId);
-  if(dueno){ toast('El número '+val+' ya es de '+dueno,'err'); return; }
-  numsEnEdicion.push(val);
-  el.value='';
+  var rifa = _rifaEnEdicion();
+  var libre = _esLibre(rifa);
+  var universo = libre ? _universoRifa(rifa) : null;   // lista propia de la rifa aleatoria (si la tiene)
+  var partes = _parsearNumeros(raw).nums;              // admite varios: "0347, 1289 5521"
+  if(!partes.length){ toast('Escribe solo números','err'); return; }
+  var agregados = [], errores = [];
+  partes.forEach(function(p){
+    var num = parseInt(p,10);
+    if(!libre && (num<0 || num>99)){ errores.push(p+' (fuera de 00-99)'); return; }
+    var val = _fmtR(rifa, p);   // normalizar: "5" → "05" (o al ancho de la rifa aleatoria)
+    if(universo && !universo.some(function(x){ return _mismoNum(x,val); })){ errores.push(val+' (no está en la lista de la rifa)'); return; }
+    if(numsEnEdicion.some(function(x){ return _mismoNum(x,val); })){ errores.push(val+' (ya está en la lista)'); return; }
+    var dueno = _duenoDeNumero(numsRifaId, val, numsAlumnaId);
+    if(dueno){ errores.push(val+' (ya es de '+dueno+')'); return; }
+    numsEnEdicion.push(val);
+    agregados.push(val);
+  });
+  if(errores.length) toast('No agregados: '+errores.join('; '),'err');
+  else if(agregados.length>1) toast('➕ '+agregados.length+' números agregados');
+  if(agregados.length){ el.value=''; }
   el.focus();
   _renderChipsNums();
 }
@@ -210,11 +348,12 @@ function agregarAleatorios(){
   });
   numsEnEdicion.forEach(_marcar);
 
-  var RIFA_MAX = 99;   // rifa fija 00..99
-  var disponibles = [];
-  for(var n=0; n<=RIFA_MAX; n++){
-    if(!usados['#'+n] && !usados[String(n)]) disponibles.push(_fmt2(n));
-  }
+  var universo = _universoRifa(rifa);   // clásica 00..99 · aleatoria = su lista
+  if(!universo){ toast('Esta rifa aleatoria no tiene lista de números: escríbelos a mano','info'); return; }
+  var disponibles = universo.filter(function(n){
+    var v=parseInt(n,10);
+    return !usados['#'+v] && !usados[String(n)];
+  });
   if(disponibles.length < cant){ toast('Solo quedan '+disponibles.length+' números libres','err'); return; }
 
   var copia = disponibles.slice();
@@ -265,6 +404,7 @@ function abrirModalNumsExt(rifaId){
   document.getElementById('nums-nota').value = '';
   document.getElementById('nums-nombre-ext-wrap').style.display = 'block';
   document.getElementById('nums-nombre-ext').value = '';
+  _ajustarModalNums(rifa);
 
   var btnQ = document.getElementById('btn-quitar-nums');
   if(btnQ) btnQ.style.display = 'none';
@@ -307,6 +447,7 @@ function abrirModalNums(rifaId, alumnaId){
   document.getElementById('nums-nuevo').value = '';
   document.getElementById('nums-cantidad-rnd').value = '';
   document.getElementById('nums-nota').value = asig.nota||'';
+  _ajustarModalNums(rifa);
   _renderChipsNums();
 
   var btnQ = document.getElementById('btn-quitar-nums');
@@ -326,7 +467,7 @@ function guardarNumsAlumna(){
   var vistos = {}, dupInterno = [];
   numeros = numeros.filter(function(n){
     var k = parseInt(n,10); if(isNaN(k)) k=String(n);
-    if(vistos[k]){ dupInterno.push(_fmt2(n)); return false; }
+    if(vistos[k]){ dupInterno.push(_fmtR(rifa,n)); return false; }
     vistos[k] = true; return true;
   });
   if(dupInterno.length){ toast('Se quitó el número repetido '+dupInterno.join(', '),'info'); }
@@ -335,7 +476,7 @@ function guardarNumsAlumna(){
   var conflictos = [];
   numeros.forEach(function(num){
     var dueno = _duenoDeNumero(numsRifaId, num, numsAlumnaId);
-    if(dueno) conflictos.push(_fmt2(num)+' (es de '+dueno+')');
+    if(dueno) conflictos.push(_fmtR(rifa,num)+' (es de '+dueno+')');
   });
   if(conflictos.length){
     toast('No se puede guardar. Ya asignados: '+conflictos.join('; '),'err');
@@ -352,12 +493,12 @@ function guardarNumsAlumna(){
   var prevPagados = _numsPagados(prevAsig);
   var pagados = {};
   numeros.forEach(function(n){
-    var k = String(n);
-    if(prevPagados[k]!==undefined) pagados[k] = prevPagados[k];
+    var k = _fmtR(rifa,n);
+    Object.keys(prevPagados).forEach(function(pk){ if(_mismoNum(pk,k)) pagados[k] = prevPagados[pk]; });
   });
 
   rifa.nums[keyId] = {
-    numeros: numeros.slice().sort(function(a,b){ var na=isNaN(a)?a:Number(a); var nb=isNaN(b)?b:Number(b); return na>nb?1:na<nb?-1:0; }),
+    numeros: numeros.map(function(n){ return _fmtR(rifa,n); }).sort(_ordenNum),
     pagados: pagados,
     nota:    document.getElementById('nums-nota').value.trim(),
     nombreExt: isExt ? (nombreExtVal||'Externo') : undefined
@@ -398,25 +539,26 @@ function abrirModalGanador(rifaId){
   document.getElementById('ganador-resultado').innerHTML = '';
   // Preview en tiempo real
   document.getElementById('ganador-num').oninput = function(){
-    buscarNumGanador(rifaId, parseInt(this.value));
+    buscarNumGanador(rifaId, this.value);
   };
   abrirModal('modal-ganador');
 }
 
 function buscarNumGanador(rifaId, num){
-  if(!num||num<=0){ document.getElementById('ganador-resultado').innerHTML=''; return; }
+  num = String(num===undefined||num===null?'':num).trim();
+  if(num===''||isNaN(parseInt(num,10))){ document.getElementById('ganador-resultado').innerHTML=''; return; }
   var rifa = (DB.rifas||[]).find(function(r){return r.id===String(rifaId);});
   if(!rifa){ return; }
   var dueno = null;
   Object.entries(rifa.nums||{}).forEach(function(entry){
-    var numerosStr = (entry[1].numeros||[]).map(String);
-    if(numerosStr.indexOf(String(num))>=0){
+    var hit = (entry[1].numeros||[]).find(function(x){ return _mismoNum(x,num); });
+    if(hit!==undefined){
       var a = alumnaPorId(entry[0]);
       var pm = _numsPagados(entry[1]);
       dueno = {
         alumna:a,
         nombreExt:entry[1].nombreExt,
-        pagado: pm[String(num)]!==undefined ? 'pagado' : 'pendiente',
+        pagado: pm[String(hit)]!==undefined ? 'pagado' : 'pendiente',
         nota:entry[1].nota
       };
     }
@@ -446,15 +588,16 @@ function buscarNumGanador(rifaId, num){
 function guardarGanador(){
   var numRaw = document.getElementById('ganador-num').value.trim();
   if(numRaw===''){ toast('Ingresa el número ganador','err'); return; }
-  var num = numRaw;
   var rifa = (DB.rifas||[]).find(function(r){return r.id===ganadorRifaId;});
   if(!rifa) return;
+  var num = _fmtR(rifa, numRaw);
   // Verificar si el número está pagado — si no, advertir que no entra en juego
   var estaPagado=false, estaAsignado=false;
   Object.values(rifa.nums||{}).forEach(function(a){
-    if((a.numeros||[]).map(String).indexOf(String(num))>=0){
+    var hit = (a.numeros||[]).find(function(x){ return _mismoNum(x,num); });
+    if(hit!==undefined){
       estaAsignado=true;
-      if(_numsPagados(a)[String(num)]!==undefined) estaPagado=true;
+      if(_numsPagados(a)[String(hit)]!==undefined) estaPagado=true;
     }
   });
   if(estaAsignado&&!estaPagado){
@@ -478,17 +621,8 @@ function guardarGanador(){
 function copiarNumerosLibres(rifaId){
   var rifa = (DB.rifas||[]).find(function(r){return r.id===String(rifaId);});
   if(!rifa){ return; }
-  var asignados = {};
-  Object.values(rifa.nums||{}).forEach(function(a){
-    (a.numeros||[]).forEach(function(n){
-      asignados[String(n)]=true;
-      var num=parseInt(n,10);
-      if(!isNaN(num)) asignados['#'+num]=true;   // normalizar "05"→5
-    });
-  });
-  var RIFA_MAX = 99;   // rifa fija 00..99
-  var libres = [];
-  for(var n=0;n<=RIFA_MAX;n++){ if(!asignados['#'+n] && !asignados[String(n)]) libres.push(_fmt2(n)); }
+  var libres = _libresRifa(rifa);   // clásica 00..99 · aleatoria = su lista
+  if(!libres){ toast('Esta rifa aleatoria no tiene lista de números (agrégala en ✏️ Editar)','info'); return; }
 
   var texto;
   if(!libres.length){
@@ -521,7 +655,7 @@ function copiarNumerosNoPagados(rifaId){
       || 'Sin nombre';
     (asig.numeros||[]).forEach(function(n){
       if(pagados[String(n)]===undefined){
-        pendientes.push({ num:_fmt2(n), quien:quien });
+        pendientes.push({ num:_fmtR(rifa,n), quien:quien });
       }
     });
   });
@@ -593,7 +727,7 @@ function renderRifas(){
         if(pagadosMap[String(n)]!==undefined) numsPagados.push(n);
         else numsPendientes.push(n);
         var k=parseInt(n,10); if(isNaN(k)) k=String(n);
-        (_duenosPorNum[k]=_duenosPorNum[k]||[]).push({cod:_fmt2(n),quien:quien});
+        (_duenosPorNum[k]=_duenosPorNum[k]||[]).push({cod:_fmtR(rifa,n),quien:quien});
       });
     });
     // Números asignados a más de una persona (error de datos que debe corregirse)
@@ -603,22 +737,12 @@ function renderRifas(){
         repetidos.push({num:_duenosPorNum[k][0].cod, quienes:_duenosPorNum[k].map(function(d){return d.quien;})});
       }
     });
-    // Set de asignados normalizado POR VALOR NUMÉRICO (así "05", "5" y 5 son el mismo)
-    // Se guardan las dos claves: el valor numérico y el texto original, para cubrir 00 y no-numéricos.
-    var asignadosSet = {};
-    numsAsignados.forEach(function(n){
-      asignadosSet[String(n)] = true;                    // texto tal cual ("00", "5", "05")
-      var num = parseInt(n,10);
-      if(!isNaN(num)) asignadosSet['#'+num] = true;      // valor numérico normalizado (#5)
-    });
-    // Rifa SIEMPRE de 00 a 99 = 100 números (rango fijo, no depende de totalNums)
-    var RIFA_MAX = 99;
-    var listaLibres = [];
-    for(var _n=0; _n<=RIFA_MAX; _n++){
-      // libre solo si NO está por valor numérico ni por texto (cubre "05" y "5")
-      if(!asignadosSet['#'+_n] && !asignadosSet[String(_n)]) listaLibres.push(_fmt2(_n));
-    }
-    var numsLibres = listaLibres.length;
+    // Universo: clásica SIEMPRE 00-99 (rango fijo) · aleatoria = la lista escrita por el usuario
+    var esLibre = _esLibre(rifa);
+    var universo = _universoRifa(rifa);
+    var totalU = universo ? universo.length : 0;
+    var listaLibres = _libresRifa(rifa) || [];
+    var numsLibres = universo ? listaLibres.length : null;
     var totalRecaudado = numsPagados.length * (rifa.valorNum||0);
     var meta = rifa.meta || (totalNums*(rifa.valorNum||0));
     var pct = meta>0 ? Math.min(100,Math.round(totalRecaudado/meta*100)) : 0;
@@ -628,11 +752,12 @@ function renderRifas(){
     var alumnaGanadora = null, ganadorPagado = false, ganadorNombre = '';
     if(rifa.ganador!==null&&rifa.ganador!==undefined&&rifa.ganador!==''){
       Object.entries(nums).forEach(function(entry){
-        if((entry[1].numeros||[]).map(String).indexOf(String(rifa.ganador))>=0){
+        var hitG = (entry[1].numeros||[]).find(function(x){ return _mismoNum(x,rifa.ganador); });
+        if(hitG!==undefined){
           var a = alumnaPorId(entry[0]);
           alumnaGanadora = a || {nombre:'👤 '+(entry[1].nombreExt||'Externo')};
           ganadorNombre = alumnaGanadora.nombre;
-          ganadorPagado = _numsPagados(entry[1])[String(rifa.ganador)]!==undefined;
+          ganadorPagado = _numsPagados(entry[1])[String(hitG)]!==undefined;
         }
       });
     }
@@ -650,14 +775,14 @@ function renderRifas(){
 
     var chipsHTML = numsOrdenados.map(function(n){
       var info = todosNums[n];
-      var esGanador = String(rifa.ganador)===String(n);
+      var esGanador = _mismoNum(rifa.ganador, n);
       var cls = esGanador?'ganador':(info.pagado?'pagado':(urgente?'urgente':'pendiente'));
       var duenoInfo = nums[info.alumnaId]||{};
       var a = alumnaPorId(info.alumnaId);
       var nombreDueno = a?a.nombre.split(' ')[0]:(duenoInfo.nombreExt||'?');
       var tooltip = nombreDueno+' · Nº'+n+(info.pagado?' ✅ pagado':' ⏳ pendiente — clic para marcar pagado')+(esGanador?' 🏆':'');
       return '<span class="num-chip '+cls+' rifa-chip-toggle" data-rid="'+rifa.id+'" data-aid="'+info.alumnaId+'" data-num="'+n+'" title="'+esc(tooltip)+'">'
-        +_fmt2(n)
+        +_fmtR(rifa,n)
         +(esGanador?'<span style="position:absolute;top:-4px;right:-4px;font-size:8px">🏆</span>':'')
         +'</span>';
     }).join('');
@@ -686,11 +811,11 @@ function renderRifas(){
         +'<div class="rifa-nums-wrap">'
           +(tieneNums
             ? asig.numeros.map(function(n){
-                var esG=String(rifa.ganador)===String(n);
+                var esG=_mismoNum(rifa.ganador, n);
                 var pagN=pmF[String(n)]!==undefined;
                 var clsF=esG?'ganador':(pagN?'pagado':(urgente?'urgente':'pendiente'));
                 var tt='Nº'+n+(pagN?' ✅ pagado':' ⏳ pendiente — clic para pagar')+(esG?' ¡GANADOR!':'');
-                return '<span class="num-chip '+clsF+' rifa-chip-toggle" data-rid="'+rifa.id+'" data-aid="'+ak+'" data-num="'+n+'" style="width:34px;height:34px;font-size:11px" title="'+tt+'">'+_fmt2(n)+(esG?'🏆':'')+'</span>';
+                return '<span class="num-chip '+clsF+' rifa-chip-toggle" data-rid="'+rifa.id+'" data-aid="'+ak+'" data-num="'+n+'" style="min-width:34px;width:auto;padding:0 4px;height:34px;font-size:11px" title="'+tt+'">'+_fmtR(rifa,n)+(esG?'🏆':'')+'</span>';
               }).join('')
             : '<span style="font-size:12px;color:var(--text2)">Sin números</span>')
         +'</div>'
@@ -715,11 +840,11 @@ function renderRifas(){
         +'<div class="rifa-nums-wrap">'
           +(tieneNums
             ? asig.numeros.map(function(n){
-                var esG=String(rifa.ganador)===String(n);
+                var esG=_mismoNum(rifa.ganador, n);
                 var pagN=pmE[String(n)]!==undefined;
                 var clsF=esG?'ganador':(pagN?'pagado':(urgente?'urgente':'pendiente'));
                 var tt='Nº'+n+(pagN?' ✅ pagado':' ⏳ pendiente — clic para pagar')+(esG?' ¡GANADOR!':'');
-                return '<span class="num-chip '+clsF+' rifa-chip-toggle" data-rid="'+rifa.id+'" data-aid="'+entry[0]+'" data-num="'+n+'" style="width:34px;height:34px;font-size:11px" title="'+tt+'">'+_fmt2(n)+(esG?'🏆':'')+'</span>';
+                return '<span class="num-chip '+clsF+' rifa-chip-toggle" data-rid="'+rifa.id+'" data-aid="'+entry[0]+'" data-num="'+n+'" style="min-width:34px;width:auto;padding:0 4px;height:34px;font-size:11px" title="'+tt+'">'+_fmtR(rifa,n)+(esG?'🏆':'')+'</span>';
               }).join('')
             : '<span style="font-size:12px;color:var(--text2)">Sin números</span>')
         +'</div>'
@@ -747,6 +872,7 @@ function renderRifas(){
             +'<span>📅 Inicio: '+rifa.inicio+'</span>'
             +'<span>🎯 Sorteo: <strong>'+rifa.sorteo+'</strong></span>'
             +'<span>💵 $'+Number(rifa.valorNum||0).toLocaleString('es-CO')+' / número</span>'
+            +(esLibre?'<span>🎲 Aleatoria'+(totalU?' · '+totalU.toLocaleString('es-CO')+' números':'')+'</span>':'')
             +(rifa.desc?'<span>📝 '+esc(rifa.desc)+'</span>':'')
           +'</div>'
         +'</div>'
@@ -836,21 +962,23 @@ function renderRifas(){
             +(chipsHTML?'<div style="display:flex;flex-wrap:wrap;gap:6px;background:var(--card2);border-radius:10px;padding:12px">'+chipsHTML+'</div>'
               :'<div style="background:var(--card2);border-radius:10px;padding:20px;text-align:center;color:var(--text2);font-size:13px">Sin números asignados aún</div>')
             // Números NO ASIGNADOS — los que nadie tiene (siempre visible para poder verificar)
-            +'<div style="margin-top:12px;background:'+(listaLibres.length?'rgba(244,169,22,.06);border:1px solid rgba(244,169,22,.25)':'rgba(26,160,83,.08);border:1px solid rgba(26,160,83,.25)')+';border-radius:10px;padding:12px">'
+            +(!universo
+              ?'<div style="margin-top:12px;background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:12px;font-size:12px;color:var(--text2)">🎲 Rifa aleatoria sin lista de números. Para ver los libres, pégalos en <strong>✏️ Editar</strong>.</div>'
+              :'<div style="margin-top:12px;background:'+(listaLibres.length?'rgba(244,169,22,.06);border:1px solid rgba(244,169,22,.25)':'rgba(26,160,83,.08);border:1px solid rgba(26,160,83,.25)')+';border-radius:10px;padding:12px">'
               +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;flex-wrap:wrap">'
                 +'<span style="font-size:11px;font-weight:700;color:'+(listaLibres.length?'#a06d00':'#1aa053')+';text-transform:uppercase;letter-spacing:.5px">'
-                  +(listaLibres.length?'🆓 '+listaLibres.length+' de 100 SIN ASIGNAR':'✅ Los 100 números están asignados')+'</span>'
+                  +(listaLibres.length?'🆓 '+listaLibres.length+' de '+totalU+' SIN ASIGNAR':'✅ Los '+totalU+' números están asignados')+'</span>'
                 +(listaLibres.length?'<button class="btn btn-ghost btn-sm rifa-btn-copiar-libres" data-rid="'+rifa.id+'">📋 Copiar aviso</button>':'')
               +'</div>'
               +(listaLibres.length?'<div style="font-size:12px;color:var(--text);line-height:1.9;word-break:break-word">'+listaLibres.join(', ')+'</div>'
                 +'<div style="font-size:11px;color:#a06d00;margin-top:6px">Nadie los tiene todavía — están sin vender y sin pagar.</div>':'')
-            +'</div>'
+            +'</div>')
             // Resumen de estado: asignados / pagados / pendientes / libres
             +'<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;font-size:11px">'
-              +'<span style="background:var(--card2);border-radius:6px;padding:4px 10px"><strong>'+numsAsignados.length+'</strong>/100 asignados</span>'
+              +'<span style="background:var(--card2);border-radius:6px;padding:4px 10px"><strong>'+numsAsignados.length+'</strong>'+(universo?'/'+totalU:'')+' asignados</span>'
               +'<span style="background:rgba(26,160,83,.1);color:#1aa053;border-radius:6px;padding:4px 10px"><strong>'+numsPagados.length+'</strong> pagados</span>'
               +'<span style="background:rgba(192,50,33,.1);color:#c03221;border-radius:6px;padding:4px 10px"><strong>'+numsPendientes.length+'</strong> sin pagar</span>'
-              +'<span style="background:rgba(244,169,22,.1);color:#a06d00;border-radius:6px;padding:4px 10px"><strong>'+listaLibres.length+'</strong> sin asignar</span>'
+              +(universo?'<span style="background:rgba(244,169,22,.1);color:#a06d00;border-radius:6px;padding:4px 10px"><strong>'+listaLibres.length+'</strong> sin asignar</span>':'')
             +'</div>'
             // Números FUERA DE JUEGO — asignados pero SIN PAGAR (no participan en el sorteo)
             +(numsPendientes.length?'<div style="margin-top:12px;background:rgba(192,50,33,.07);border:1px solid rgba(192,50,33,.3);border-radius:10px;padding:12px">'
@@ -858,7 +986,7 @@ function renderRifas(){
                 +'<span style="font-size:11px;font-weight:700;color:#c03221;text-transform:uppercase;letter-spacing:.5px">⛔ '+numsPendientes.length+' números FUERA DE JUEGO (sin pagar)</span>'
                 +'<button class="btn btn-ghost btn-sm rifa-btn-copiar-nopagados" data-rid="'+rifa.id+'">📋 Copiar aviso</button>'
               +'</div>'
-              +'<div style="font-size:12px;color:var(--text);line-height:1.9;word-break:break-word">'+numsPendientes.map(function(n){return _fmt2(n);}).sort().join(', ')+'</div>'
+              +'<div style="font-size:12px;color:var(--text);line-height:1.9;word-break:break-word">'+numsPendientes.map(function(n){return _fmtR(rifa,n);}).sort(_ordenNum).join(', ')+'</div>'
               +'<div style="font-size:11px;color:#c03221;margin-top:6px">Estos números NO participan en el sorteo hasta que se paguen.</div>'
             +'</div>':(numsPagados.length?'<div style="margin-top:12px;background:rgba(26,160,83,.08);border-radius:10px;padding:10px;text-align:center;font-size:12px;color:var(--success);font-weight:600">✅ Todos los números asignados están pagados</div>':''))
           +'</div>'

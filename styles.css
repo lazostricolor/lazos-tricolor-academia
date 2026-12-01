@@ -529,7 +529,7 @@ select:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-lt)}
 .rifa-card{background:var(--card);border-radius:var(--r);border:1px solid var(--border);margin-bottom:18px;overflow:hidden}
 .rifa-header{padding:16px 20px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;border-bottom:1px solid var(--border);flex-wrap:wrap}
 .rifa-body{padding:16px 20px}
-.num-chip{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:8px;font-size:13px;font-weight:800;border:2px solid;cursor:pointer;transition:all .15s;position:relative}
+.num-chip{display:inline-flex;align-items:center;justify-content:center;min-width:40px;padding:0 5px;height:40px;border-radius:8px;font-size:13px;font-weight:800;border:2px solid;cursor:pointer;transition:all .15s;position:relative}
 .num-chip.pagado{background:rgba(26,160,83,.12);border-color:#1aa053;color:#1aa053}
 .num-chip.pendiente{background:rgba(244,169,22,.1);border-color:#f4a916;color:#c98000}
 .num-chip.libre{background:var(--card2);border-color:var(--border);color:var(--text2)}

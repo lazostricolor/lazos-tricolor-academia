@@ -993,6 +993,18 @@
           <input type="number" id="rif-total-nums" placeholder="Ej: 100" min="1">
         </div>
         <div class="form-group" style="grid-column:1/-1">
+          <label>Tipo de rifa</label>
+          <select id="rif-tipo" onchange="toggleRifaTipo()">
+            <option value="clasica">Clásica — números 00 al 99</option>
+            <option value="libre">🎲 Aleatoria — yo escribo los números</option>
+          </select>
+        </div>
+        <div class="form-group" id="rif-bolsa-wrap" style="grid-column:1/-1;display:none">
+          <label>Números de la rifa — opcional · <span id="rif-bolsa-cnt" style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text2)">0 números</span></label>
+          <textarea id="rif-bolsa" rows="4" placeholder="Pega o escribe todos los números de las boletas, separados por coma, espacio o renglón. Ej: 0347, 1289, 5521" oninput="contarBolsaRifa()"></textarea>
+          <div style="font-size:11px;color:var(--text2);margin-top:4px">Si los pones aquí, el panel muestra cuáles quedan libres y solo deja asignar números de esta lista. Si lo dejas vacío, puedes asignar cualquier número.</div>
+        </div>
+        <div class="form-group" style="grid-column:1/-1">
           <label>Meta a recaudar ($) — opcional</label>
           <input type="number" id="rif-meta" placeholder="Se calcula automáticamente" min="0">
         </div>
@@ -1021,11 +1033,13 @@
       <div class="form-group" style="margin-bottom:12px">
         <label>Agregar número</label>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-          <input type="text" id="nums-nuevo" placeholder="Ej: 47 o 00" style="max-width:120px" onkeydown="if(event.key==='Enter'){event.preventDefault();agregarNumManual();}">
+          <input type="text" id="nums-nuevo" placeholder="Ej: 47 o 00" style="max-width:160px" onkeydown="if(event.key==='Enter'){event.preventDefault();agregarNumManual();}">
           <button class="btn btn-primary btn-sm" onclick="agregarNumManual()">➕ Agregar</button>
+          <span id="nums-rnd-wrap" style="display:inline-flex;gap:8px;align-items:center">
           <span style="color:var(--text2);font-size:12px">o</span>
           <input type="number" id="nums-cantidad-rnd" placeholder="cuántos" min="1" style="max-width:110px">
           <button class="btn btn-ghost btn-sm" onclick="agregarAleatorios()">🎲 Aleatorios</button>
+          </span>
         </div>
       </div>
       <div class="form-group" style="margin-bottom:14px">
@@ -1063,7 +1077,7 @@
       <div id="ganador-rifa-info" style="background:var(--card2);border-radius:10px;padding:12px;margin-bottom:16px;font-size:13px"></div>
       <div class="form-group">
         <label>Número ganador *</label>
-        <input type="number" id="ganador-num" placeholder="Ej: 47" min="0" style="font-size:24px;font-weight:800;text-align:center">
+        <input type="text" inputmode="numeric" id="ganador-num" placeholder="Ej: 47" style="font-size:24px;font-weight:800;text-align:center">
       </div>
       <div id="ganador-resultado" style="margin-top:14px"></div>
     </div>
