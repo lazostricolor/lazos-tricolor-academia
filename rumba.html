@@ -405,17 +405,14 @@ dialog::backdrop{background:rgba(15,20,45,.55)}
             </div>
             <div id="cajaCorte" class="caja" hidden>
               <h2>Cruzar cuentas</h2>
-              <div class="campos">
-                <div class="campo"><label for="corteDesde">Desde</label><input type="date" id="corteDesde"></div>
-                <div class="campo"><label for="corteHasta">Hasta</label><input type="date" id="corteHasta"></div>
-                <div class="campo"><label for="corteSemanas">Semanas a pagar</label><input type="number" id="corteSemanas" min="0" step="1"></div>
-              </div>
+              <div class="campo"><label for="corteSemana">Semana a cruzar (lunes a domingo)</label><select id="corteSemana"></select></div>
+              <p class="al-meta" id="corteNota" style="margin:8px 0 0"></p>
               <div class="campo" style="margin-top:10px"><label for="corteNotas">Nota (opcional)</label><input type="text" id="corteNotas" maxlength="200"></div>
               <dl class="resumen">
                 <dt>Pagos incluidos</dt><dd id="rCant"></dd>
                 <dt>Efectivo que recibió el profesor</dt><dd id="rEfectivo"></dd>
                 <dt>Transferencias a la academia</dt><dd id="rTransfer"></dd>
-                <dt id="rHonLabel">Honorarios</dt><dd id="rHonor"></dd>
+                <dt>Honorario de la semana</dt><dd id="rHonor"></dd>
               </dl>
               <div class="resultado" id="rResultado"></div>
               <div class="pie"><button id="btnCorte" class="btn prim" type="button">Registrar cruce</button></div>
@@ -597,14 +594,16 @@ const RU = {
    RP — lógica de pagos (vigencias, estados, cruces)
    ========================================================================== */
 const RP = {
-  cubreHasta(plan, desde) {
-    if (plan === 'semanal') return RU.sumarDias(desde, 6);
-    if (plan === 'mensual') {
-      const sig = RU.sumarMes(desde);
-      return sig.slice(8) < desde.slice(8) ? sig : RU.sumarDias(sig, -1);
+  /* Ciclo semanal: el semanal cubre lunes a domingo y el mensual 4 semanas completas */
+  periodo(p) {
+    const d = p.cubreDesde || p.fecha;
+    if (p.plan === 'semanal' || p.plan === 'mensual') {
+      const lunes = RU.inicioSemana(d);
+      return { desde: lunes, hasta: RU.sumarDias(lunes, p.plan === 'semanal' ? 6 : 27) };
     }
-    return desde;
+    return { desde: d, hasta: p.cubreHasta || d };
   },
+  cubreHasta(plan, desde) { return RP.periodo({ plan, cubreDesde: desde }).hasta; },
   proximaClase(iso) {
     for (let i = 0; i < 7; i++) {
       const d = RU.sumarDias(iso, i);
@@ -613,21 +612,22 @@ const RP = {
     return iso;
   },
   validosDe(alumnaId) { return RS.pagos.filter(p => p.alumnaId === alumnaId && !p.anulado); },
-  ultimo(alumnaId) { return RP.validosDe(alumnaId).sort((a, b) => (b.cubreHasta || '').localeCompare(a.cubreHasta || ''))[0]; },
+  ultimo(alumnaId) { return RP.validosDe(alumnaId).sort((a, b) => RP.periodo(b).hasta.localeCompare(RP.periodo(a).hasta))[0]; },
   estado(al) {
     const u = RP.ultimo(al.id), hoy = RU.hoy();
     if (!u) return { clase: 'rojo', texto: 'Sin pagos registrados', orden: 0 };
-    if (u.cubreHasta >= hoy) {
-      const txt = u.plan === 'diaria' ? 'Clase pagada: ' + RU.fecha(u.cubreHasta, true) : 'Al día hasta el ' + RU.fecha(u.cubreHasta, true);
+    const hasta = RP.periodo(u).hasta;
+    if (hasta >= hoy) {
+      const txt = u.plan === 'diaria' ? 'Clase pagada: ' + RU.fecha(hasta, true) : 'Al día hasta el ' + RU.fecha(hasta, true);
       return { clase: 'verde', texto: txt, orden: 2 };
     }
-    if (al.frecuencia === 'diaria') return { clase: 'gris', texto: 'Última clase pagada: ' + RU.fecha(u.cubreHasta, true), orden: 1 };
-    return { clase: 'rojo', texto: 'Vencido desde el ' + RU.fecha(RU.sumarDias(u.cubreHasta, 1), true), orden: 0 };
+    if (al.frecuencia === 'diaria') return { clase: 'gris', texto: 'Última clase pagada: ' + RU.fecha(hasta, true), orden: 1 };
+    return { clase: 'rojo', texto: 'Vencido desde el ' + RU.fecha(RU.sumarDias(hasta, 1), true), orden: 0 };
   },
   desdeSugerido(alumnaId, plan) {
-    const u = RP.ultimo(alumnaId), hoy = RU.hoy();
-    const base = u && u.cubreHasta >= hoy ? RU.sumarDias(u.cubreHasta, 1) : hoy;
-    return plan === 'diaria' ? RP.proximaClase(base) : base;
+    const u = RP.ultimo(alumnaId), hoy = RU.hoy(), hasta = u ? RP.periodo(u).hasta : '';
+    const base = hasta >= hoy ? RU.sumarDias(hasta, 1) : hoy;
+    return plan === 'diaria' ? RP.proximaClase(base) : RU.inicioSemana(base);
   },
   pendientes(hasta) { return RS.pagos.filter(p => !p.anulado && !p.corteId && (!hasta || p.fecha <= hasta)); },
   sumar(lista) {
@@ -635,13 +635,6 @@ const RP = {
     lista.forEach(p => { r[p.metodo] = (r[p.metodo] || 0) + (Number(p.monto) || 0); });
     r.total = r.efectivo + r.transferencia;
     return r;
-  },
-  ultimoCorte() { return [...RS.cortes].sort((a, b) => (b.hasta || '').localeCompare(a.hasta || ''))[0]; },
-  calcularCorte(desde, hasta, semanas) {
-    const incluidos = RP.pendientes(hasta);
-    const s = RP.sumar(incluidos);
-    const honorarios = semanas * RUMBA_CONFIG.honorarioSemanal;
-    return { incluidos, efectivo: s.efectivo, transferencias: s.transferencia, total: s.total, honorarios, saldo: s.efectivo - honorarios, desde, hasta, semanas };
   },
   textoSaldo(saldo) {
     const prof = RUMBA_CONFIG.profesorNombre.split(' ')[0];
@@ -652,11 +645,42 @@ const RP = {
   whatsappCorte(c) {
     return '💃 *Rumba · Lazos Tricolor*\n' +
       'Cruce de cuentas con ' + RUMBA_CONFIG.profesorNombre + '\n' +
-      '📅 Del ' + RU.fecha(c.desde, true) + ' al ' + RU.fecha(c.hasta, true) + ' (' + c.semanas + (c.semanas === 1 ? ' semana' : ' semanas') + ')\n\n' +
+      '📅 Semana del ' + RU.fecha(RC.semanaCorte(c), true) + ' al ' + RU.fecha(RU.sumarDias(RC.semanaCorte(c), 6), true) + '\n\n' +
       '💵 Efectivo recibido por el profe: ' + RU.dinero(c.efectivo) + '\n' +
       '🏦 Transferencias a la academia: ' + RU.dinero(c.transferencias) + '\n' +
-      '🎯 Honorarios (' + c.semanas + ' × ' + RU.dinero(c.honorarioSemanal || RUMBA_CONFIG.honorarioSemanal) + '): ' + RU.dinero(c.honorarios) + '\n\n' +
+      '🎯 Honorario de la semana: ' + RU.dinero(c.honorarios) + '\n\n' +
       '✅ ' + RP.textoSaldo(c.saldo) + (c.notas ? '\n📝 ' + c.notas : '');
+  }
+};
+
+/* ==========================================================================
+   RC — cruces por ciclo semanal (lunes a domingo, uno por semana)
+   Cada pago sin cruzar pertenece a la semana de su fecha; si esa semana ya
+   se cruzó (pago registrado tarde), pasa a la siguiente semana sin cruzar.
+   ========================================================================== */
+const RC = {
+  semanaCorte(c) {
+    if (c.semana) return c.semana;
+    const cuenta = {};
+    RS.pagos.filter(p => p.corteId === c.id).forEach(p => { const w = RU.inicioSemana(p.fecha); cuenta[w] = (cuenta[w] || 0) + 1; });
+    return Object.keys(cuenta).sort((a, b) => cuenta[b] - cuenta[a] || a.localeCompare(b))[0] || RU.inicioSemana(c.hasta || c.desde);
+  },
+  cruzadas() { const m = {}; RS.cortes.forEach(c => { m[RC.semanaCorte(c)] = c; }); return m; },
+  destino(p, crz) { let w = RU.inicioSemana(p.fecha); while (crz[w]) w = RU.sumarDias(w, 7); return w; },
+  pagosPorCruzar(ini) {
+    const crz = RC.cruzadas();
+    return RS.pagos.filter(p => !p.anulado && !p.corteId && p.fecha && RC.destino(p, crz) === ini);
+  },
+  semanas() {
+    const desde = RSEM.inicioRumba(), out = [];
+    if (desde) for (let w = desde; w <= RU.inicioSemana(RU.hoy()); w = RU.sumarDias(w, 7)) out.push(w);
+    return out;
+  },
+  semanasSinCruzar() { const crz = RC.cruzadas(); return RC.semanas().filter(w => !crz[w]); },
+  calcular(ini) {
+    const fin = RU.sumarDias(ini, 6), incluidos = RC.pagosPorCruzar(ini), s = RP.sumar(incluidos), honorarios = RSEM.honorario(ini);
+    return { ini, fin, incluidos, efectivo: s.efectivo, transferencias: s.transferencia, total: s.total, honorarios, saldo: s.efectivo - honorarios,
+      tardios: incluidos.filter(p => p.fecha < ini).length };
   }
 };
 
@@ -724,7 +748,7 @@ const RUI = {
     return `<li class="pago${p.anulado ? ' anulado' : ''}">
       <div>
         <div class="p-nom">${RU.esc(al?.nombre || p.alumnaNombre || '')}</div>
-        <div class="p-det">${RU.fecha(p.fecha, true)} · ${p.esporadica ? 'Esporádica' : (PLANES[p.plan]?.nombre || '')}${p.plan === 'diaria' ? '' : ', cubre hasta el ' + RU.fecha(p.cubreHasta, true)} · ${RU.esc(estado)}</div>
+        <div class="p-det">${RU.fecha(p.fecha, true)} · ${p.esporadica ? 'Esporádica' : (PLANES[p.plan]?.nombre || '')}${p.plan === 'diaria' ? '' : ', cubre hasta el ' + RU.fecha(RP.periodo(p).hasta, true)} · ${RU.esc(estado)}</div>
         ${anular}
       </div>
       <div class="p-monto">${RU.dinero(p.monto)}<br><span class="metodo ${p.metodo}">${p.metodo === 'efectivo' ? 'Efectivo' : 'Transferencia'}</span></div>
@@ -749,40 +773,36 @@ const RUI = {
     $('manoValor').textContent = RU.dinero(pend.efectivo);
     $('cajaCorte').hidden = RS.rol !== 'admin';
     if (RS.rol === 'admin') RUI.pintarCorte();
-    const cortes = [...RS.cortes].sort((a, b) => (b.hasta || '').localeCompare(a.hasta || ''));
+    const cortes = [...RS.cortes].sort((a, b) => RC.semanaCorte(b).localeCompare(RC.semanaCorte(a)));
     $('listaCortes').innerHTML = cortes.length ? cortes.map(c => `
       <li class="pago">
         <div>
-          <div class="p-nom">Del ${RU.fecha(c.desde, true)} al ${RU.fecha(c.hasta, true)}</div>
-          <div class="p-det">${c.semanas} ${c.semanas === 1 ? 'semana' : 'semanas'} · efectivo ${RU.dinero(c.efectivo)} · transferencias ${RU.dinero(c.transferencias)} · honorarios ${RU.dinero(c.honorarios)}</div>
+          <div class="p-nom">Semana del ${RU.fecha(RC.semanaCorte(c), true)} al ${RU.fecha(RU.sumarDias(RC.semanaCorte(c), 6), true)}</div>
+          <div class="p-det">Efectivo ${RU.dinero(c.efectivo)} · transferencias ${RU.dinero(c.transferencias)} · honorario ${RU.dinero(c.honorarios)}</div>
           <div class="estado">${RU.esc(RP.textoSaldo(c.saldo))}</div>
           <button class="btn peq" data-accion="copiarCorte" data-id="${c.id}">Copiar para WhatsApp</button>
         </div>
       </li>`).join('') : '<li class="vacio">Aún no hay cruces registrados.</li>';
   },
-  corteDefaults() {
-    const uc = RP.ultimoCorte(), hoy = RU.hoy();
-    const fechas = RP.pendientes().map(p => p.fecha).sort();
-    const desde = uc ? RU.sumarDias(uc.hasta, 1) : (fechas[0] || hoy);
-    $('corteHasta').value = hoy;
-    $('corteDesde').value = desde <= hoy ? desde : hoy;
-    RUI.semanasSugeridas();
-  },
-  semanasSugeridas() {
-    const d = $('corteDesde').value, h = $('corteHasta').value;
-    if (d && h && h >= d) $('corteSemanas').value = Math.max(1, Math.round((RU.diasEntre(d, h) + 1) / 7));
+  corteDefaults(ini) {
+    const pend = RC.semanasSinCruzar(), sel = $('corteSemana');
+    sel.innerHTML = pend.length ? pend.map((w, i) => `<option value="${w}"${i ? ' disabled' : ''}>Del ${RU.fecha(w, true)} al ${RU.fecha(RU.sumarDias(w, 6), true)}${i ? ' (primero cruza la anterior)' : ''}</option>`).join('')
+      : '<option value="">No hay semanas por cruzar</option>';
+    sel.value = pend[0] || '';
     RUI.pintarCorte();
   },
   pintarCorte() {
-    const h = $('corteHasta').value;
-    if (!h) return null;
-    const c = RP.calcularCorte($('corteDesde').value, h, Math.max(0, parseInt($('corteSemanas').value, 10) || 0));
+    const ini = $('corteSemana').value;
+    $('btnCorte').disabled = !ini;
+    if (!ini) { ['rCant', 'rEfectivo', 'rTransfer', 'rHonor', 'rResultado', 'corteNota'].forEach(id => { $(id).textContent = ''; }); return null; }
+    const c = RC.calcular(ini);
     $('rCant').textContent = c.incluidos.length;
     $('rEfectivo').textContent = RU.dinero(c.efectivo);
     $('rTransfer').textContent = RU.dinero(c.transferencias);
-    $('rHonLabel').textContent = 'Honorarios (' + c.semanas + ' × ' + RU.dinero(RUMBA_CONFIG.honorarioSemanal) + ')';
     $('rHonor').textContent = RU.dinero(c.honorarios);
     $('rResultado').textContent = RP.textoSaldo(c.saldo);
+    $('corteNota').textContent = (c.fin >= RU.hoy() ? 'Esta semana aún no termina: los pagos que se registren después del cruce pasan a la semana siguiente. ' : '') +
+      (c.tardios ? 'Incluye ' + c.tardios + (c.tardios === 1 ? ' pago registrado tarde' : ' pagos registrados tarde') + ' de una semana ya cruzada.' : '');
     return c;
   }
 };
@@ -859,13 +879,12 @@ const RG = {
     const hoy = RU.hoy();
     return RS.alumnas.filter(a => a.activa !== false).map(a => ({ a, e: RP.estado(a), u: RP.ultimo(a.id) }))
       .filter(x => x.e.clase === 'rojo')
-      .map(x => ({ ...x, dias: x.u ? RU.diasEntre(RU.sumarDias(x.u.cubreHasta, 1), hoy) + 1 : RU.diasEntre(x.a.fechaIngreso || hoy, hoy) + 1 }))
+      .map(x => ({ ...x, dias: x.u ? RU.diasEntre(RU.sumarDias(RP.periodo(x.u).hasta, 1), hoy) + 1 : RU.diasEntre(x.a.fechaIngreso || hoy, hoy) + 1 }))
       .sort((p, q) => q.dias - p.dias);
   },
   lunesDelMes(hoy) {
-    const fechas = RS.alumnas.map(a => a.fechaIngreso).concat(RS.pagos.map(p => p.fecha)).filter(Boolean).sort();
-    if (!fechas.length) return 0;
-    const inicio = RU.inicioSemana(fechas[0]);
+    const inicio = RSEM.inicioRumba();
+    if (!inicio) return 0;
     let n = 0;
     for (let d = hoy.slice(0, 8) + '01'; d <= hoy; d = RU.sumarDias(d, 1)) if (d >= inicio && RU.aFecha(d).getDay() === 1) n++;
     return n;
@@ -1017,7 +1036,7 @@ const RSEM = {
     return { ini, fin: RU.sumarDias(ini, 6) };
   },
   inicioRumba() {
-    const f = RS.alumnas.map(a => a.fechaIngreso).concat(RS.pagos.map(p => p.fecha), RS.asistencias.map(r => r.fecha || r.id)).filter(Boolean).sort();
+    const f = RS.pagos.filter(p => !p.anulado).map(p => p.fecha).concat(RS.asistencias.map(r => r.fecha || r.id)).filter(Boolean).sort();
     return f.length ? RU.inicioSemana(f[0]) : null;
   },
   honorario(ini) {
@@ -1025,7 +1044,7 @@ const RSEM = {
     return desde && ini >= desde && ini <= RU.hoy() ? RUMBA_CONFIG.honorarioSemanal : 0;
   },
   cubierta(alumnaId, fecha) {
-    return RS.pagos.some(p => p.alumnaId === alumnaId && !p.anulado && p.plan !== 'diaria' && (p.cubreDesde || '') <= fecha && fecha <= (p.cubreHasta || ''));
+    return RS.pagos.some(p => p.alumnaId === alumnaId && !p.anulado && p.plan !== 'diaria' && RP.periodo(p).desde <= fecha && fecha <= RP.periodo(p).hasta);
   },
   datosSemana(ofs) {
     const { ini, fin } = RSEM.rango(ofs);
@@ -1051,8 +1070,9 @@ const RSEM = {
       return { a, vino, sinCubrir, pago, debe };
     }).sort((x, y) => (y.debe > 0) - (x.debe > 0) || RU.norm(x.a.nombre).localeCompare(RU.norm(y.a.nombre)));
     const honorario = RSEM.honorario(ini);
-    const corte = RS.cortes.find(c => c.desde <= ini && c.hasta >= fin);
-    return { ini, fin, clases, caja, filas, honorario, saldo: caja.efectivo - honorario, corte, esporadicas,
+    const corte = RC.cruzadas()[ini] || null, cruce = RC.calcular(ini);
+    const yaCruzado = RP.sumar(pagos.filter(p => p.corteId && (!corte || p.corteId !== corte.id))).efectivo;
+    return { ini, fin, clases, caja, filas, honorario, saldo: cruce.saldo, cruce, yaCruzado, corte, esporadicas,
       asistencias: clases.reduce((s, c) => s + c.presentes.length, 0) + esporadicas,
       porCobrar: filas.reduce((s, f) => s + f.debe, 0), deudoras: filas.filter(f => f.debe > 0) };
   },
@@ -1077,12 +1097,18 @@ const RSEM = {
     $('semTot').textContent = RU.dinero(d.caja.total);
     $('semDeb').textContent = RU.dinero(d.porCobrar);
     $('semDebDet').textContent = d.deudoras.length ? d.deudoras.length + (d.deudoras.length === 1 ? ' alumna' : ' alumnas') : 'Todas al día';
-    $('semCruce').textContent = d.corte ? 'Semana ya cruzada: ' + RP.textoSaldo(d.corte.saldo) : (d.honorario ? RP.textoSaldo(d.saldo) : 'Sin honorario esta semana');
-    $('semCruceDet').textContent = 'Efectivo ' + RU.dinero(d.caja.efectivo) + ' − honorario ' + RU.dinero(d.honorario);
-    $('btnCruzarSemana').hidden = !!d.corte || d.fin >= RU.hoy() && RSEM.ofs === 0 && new Date().getDay() !== 0;
-    const pasada = RSEM.datosSemana(-1);
-    $('semAviso').hidden = RS.rol !== 'admin' || RSEM.ofs !== 0 || !!pasada.corte || !pasada.honorario;
-    $('semAviso').innerHTML = 'La semana del ' + RU.fecha(pasada.ini, true) + ' al ' + RU.fecha(pasada.fin, true) + ' terminó y no se ha cruzado. <button class="btn peq" type="button" id="btnVerPasada">Ver resumen</button>';
+    $('semCruce').textContent = d.corte ? 'Semana cruzada: ' + RP.textoSaldo(d.corte.saldo) : (d.honorario ? 'Por cruzar: ' + RP.textoSaldo(d.saldo) : 'Sin honorario esta semana');
+    $('semCruceDet').textContent = d.corte
+      ? 'Efectivo ' + RU.dinero(d.corte.efectivo) + ' − honorario ' + RU.dinero(d.corte.honorarios)
+      : 'Efectivo por cruzar ' + RU.dinero(d.cruce.efectivo) + ' − honorario ' + RU.dinero(d.honorario) +
+        (d.yaCruzado ? ' · ' + RU.dinero(d.yaCruzado) + ' de esta semana ya entraron en el cruce anterior' : '') +
+        (d.cruce.tardios ? ' · incluye pagos registrados tarde' : '');
+    const pend = RC.semanasSinCruzar(), vencidas = pend.filter(w => RU.sumarDias(w, 6) < RU.hoy());
+    $('btnCruzarSemana').hidden = !!d.corte || pend[0] !== d.ini;
+    $('semAviso').hidden = RS.rol !== 'admin' || RSEM.ofs !== 0 || !vencidas.length;
+    $('semAviso').dataset.semana = vencidas[0] || '';
+    $('semAviso').innerHTML = vencidas.length ? (vencidas.length === 1 ? 'La semana del ' + RU.fecha(vencidas[0], true) + ' al ' + RU.fecha(RU.sumarDias(vencidas[0], 6), true) + ' terminó y no se ha cruzado.'
+      : 'Hay ' + vencidas.length + ' semanas terminadas sin cruzar; la primera es la del ' + RU.fecha(vencidas[0], true) + '.') + ' <button class="btn peq" type="button" id="btnVerPasada">Ver resumen</button>' : '';
     if (RS.rol === 'admin') {
       const pref = d.ini.slice(0, 7), mm = RSEM.mes(pref);
       $('mesTitulo').textContent = 'Recaudado en ' + RU.aFecha(pref + '-01').toLocaleDateString('es-CO', { month: 'long', year: 'numeric' });
@@ -1107,16 +1133,13 @@ const RSEM = {
       '🏦 Transferencias a la academia: ' + RU.dinero(d.caja.transferencia) + '\n' +
       '💰 Total recaudado: ' + RU.dinero(d.caja.total) + '\n' +
       '🎯 Honorario de la semana: ' + RU.dinero(d.honorario) + '\n\n' +
-      '✅ ' + (d.corte ? 'Ya cruzada: ' + RP.textoSaldo(d.corte.saldo) : RP.textoSaldo(d.saldo)) +
+      '✅ ' + (d.corte ? 'Cruzada: ' + RP.textoSaldo(d.corte.saldo) : 'Por cruzar: ' + RP.textoSaldo(d.saldo)) +
       (d.deudoras.length ? '\n\n⏰ Por cobrar ' + RU.dinero(d.porCobrar) + ':\n' + d.deudoras.map(f => '• ' + f.a.nombre + ': ' + RU.dinero(f.debe)).join('\n') : '');
   },
   cruzar() {
     if (RS.rol !== 'admin') return;
-    const d = RSEM.datosSemana(), uc = RP.ultimoCorte();
     RA.tab('cuentas');
-    $('corteHasta').value = d.fin;
-    $('corteDesde').value = uc ? RU.sumarDias(uc.hasta, 1) : (RSEM.inicioRumba() || d.ini);
-    RUI.semanasSugeridas();
+    RUI.corteDefaults();
     $('cajaCorte').scrollIntoView({ block: 'start' });
   }
 };
@@ -1352,7 +1375,7 @@ const RA = {
   cubrePago() {
     const plan = RA.planPago(), desde = $('pgDesde').value;
     $('pgCubre').innerHTML = plan && desde
-      ? (plan === 'diaria' ? 'Paga la clase del <b>' + RU.fecha(desde) + '</b>' : 'Cubre del <b>' + RU.fecha(desde, true) + '</b> al <b>' + RU.fecha(RP.cubreHasta(plan, desde), true) + '</b>')
+      ? (plan === 'diaria' ? 'Paga la clase del <b>' + RU.fecha(desde) + '</b>' : (plan === 'semanal' ? 'Cubre la semana del <b>' : 'Cubre 4 semanas: del <b>') + RU.fecha(RU.inicioSemana(desde), true) + '</b> al <b>' + RU.fecha(RP.cubreHasta(plan, desde), true) + '</b>')
       : '';
   },
   async guardarPago() {
@@ -1360,7 +1383,8 @@ const RA = {
     const plan = RA.planPago();
     const metodo = document.querySelector('input[name="pgMetodo"]:checked')?.value;
     const monto = Number($('pgMonto').value);
-    const fecha = $('pgFecha').value, cubreDesde = $('pgDesde').value;
+    const fecha = $('pgFecha').value, elegido = $('pgDesde').value;
+    const cubreDesde = elegido && plan !== 'diaria' ? RU.inicioSemana(elegido) : elegido;
     if (!plan) return void ($('pgError').textContent = 'Elige el plan.');
     if (!metodo) return void ($('pgError').textContent = 'Indica si pagó en efectivo o por transferencia.');
     if (!(monto > 0)) return void ($('pgError').textContent = 'Escribe el valor pagado.');
@@ -1406,18 +1430,17 @@ const RA = {
   async registrarCorte() {
     if (RS.rol !== 'admin') return;
     const c = RUI.pintarCorte();
-    if (!c || !c.desde || !c.hasta) return RUI.toast('Completa las fechas del cruce.', true);
-    if (c.hasta < c.desde) return RUI.toast('La fecha final es anterior a la inicial.', true);
-    if (!c.incluidos.length && !c.semanas) return RUI.toast('No hay pagos ni semanas para cruzar.', true);
-    if (c.incluidos.length > 450) return RUI.toast('Demasiados pagos en un solo cruce; usa un rango más corto.', true);
-    if (!confirm('¿Registrar el cruce del ' + RU.fecha(c.desde, true) + ' al ' + RU.fecha(c.hasta, true) + '?\n\n' + RP.textoSaldo(c.saldo))) return;
+    if (!c) return RUI.toast('No hay semanas por cruzar.', true);
+    if (RC.semanasSinCruzar()[0] !== c.ini) return RUI.toast('Primero cruza la semana anterior.', true);
+    if (c.incluidos.length > 450) return RUI.toast('Demasiados pagos en un solo cruce.', true);
+    if (!confirm('¿Registrar el cruce de la semana del ' + RU.fecha(c.ini, true) + ' al ' + RU.fecha(c.fin, true) + '?\n\n' + RP.textoSaldo(c.saldo))) return;
 
     const btn = $('btnCorte'); btn.disabled = true; btn.textContent = 'Guardando…';
     try {
       const ref = doc(collection(db, COL.cortes));
       const lote = writeBatch(db);
       lote.set(ref, {
-        desde: c.desde, hasta: c.hasta, semanas: c.semanas,
+        semana: c.ini, desde: c.ini, hasta: c.fin, semanas: 1,
         honorarioSemanal: RUMBA_CONFIG.honorarioSemanal, honorarios: c.honorarios,
         efectivo: c.efectivo, transferencias: c.transferencias, total: c.total, saldo: c.saldo,
         pagoIds: c.incluidos.map(p => p.id), notas: $('corteNotas').value.trim(),
@@ -1452,8 +1475,7 @@ $('btnEliminarAlumna').addEventListener('click', RA.eliminarAlumna);
 $('btnGuardarPago').addEventListener('click', RA.guardarPago);
 $('pgPlan').addEventListener('change', RA.cambiarPlan);
 $('pgDesde').addEventListener('change', RA.cubrePago);
-['corteDesde', 'corteHasta'].forEach(id => $(id).addEventListener('change', RUI.semanasSugeridas));
-$('corteSemanas').addEventListener('input', RUI.pintarCorte);
+$('corteSemana').addEventListener('change', RUI.pintarCorte);
 $('btnCorte').addEventListener('click', RA.registrarCorte);
 $('btnCopiarPend').addEventListener('click', () => RU.copiar(RG.textoPendientes()));
 $('btnLinkInsc').addEventListener('click', RSOL.copiarLink);
@@ -1462,7 +1484,10 @@ $('semAnt').addEventListener('click', () => { RSEM.ofs--; RSEM.pintarSemana(); }
 $('semSig').addEventListener('click', () => { if (RSEM.ofs < 0) { RSEM.ofs++; RSEM.pintarSemana(); } });
 $('btnCopiarSemana').addEventListener('click', () => RU.copiar(RSEM.texto()));
 $('btnCruzarSemana').addEventListener('click', RSEM.cruzar);
-$('semAviso').addEventListener('click', e => { if (e.target.id === 'btnVerPasada') { RSEM.ofs = -1; RSEM.pintarSemana(); } });
+$('semAviso').addEventListener('click', e => {
+  if (e.target.id !== 'btnVerPasada' || !$('semAviso').dataset.semana) return;
+  RSEM.ofs = Math.round(RU.diasEntre(RU.inicioSemana(RU.hoy()), $('semAviso').dataset.semana) / 7); RSEM.pintarSemana();
+});
 $('asFecha').addEventListener('change', () => {
   if (RS.asisSucio && !confirm('Tienes cambios de asistencia sin guardar. ¿Cambiar de fecha de todas formas?')) { $('asFecha').value = RS.asisFecha; return; }
   if ($('asFecha').value) RAS.cambiarFecha($('asFecha').value);

@@ -83,7 +83,7 @@ function rumbaDashActivas(mk){
 // Lunes de la semana en que empezó la rumba (primera inscripción o primer pago)
 function rumbaDashInicio(){
   const D = RUMBA_DASH.datos;
-  const fechas = D.alumnas.map(a => a.fechaIngreso).concat(D.pagos.map(p => p.fecha)).filter(Boolean).sort();
+  const fechas = D.pagos.map(p => p.fecha).concat(D.asistencias.map(r => r.fecha || r.id)).filter(Boolean).sort();
   if(!fechas.length) return null;
   const [y, m, d] = fechas[0].split('-').map(Number), f = new Date(y, m - 1, d);
   f.setDate(f.getDate() - ((f.getDay() + 6) % 7));
