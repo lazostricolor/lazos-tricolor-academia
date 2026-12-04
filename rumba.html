@@ -174,6 +174,14 @@ h3.seccion{font-size:1.15rem;margin:0}
 .resumen{margin:16px 0 0;display:grid;grid-template-columns:1fr auto;gap:8px 12px}
 .resumen dt{color:var(--suave)} .resumen dd{margin:0;text-align:right;font-weight:700}
 .resultado{margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--primary-lt);color:var(--primary);font-weight:700;font-size:1.05rem}
+.sc{background:var(--sup2);border:1px solid var(--linea);border-radius:var(--r);padding:14px 16px}
+.sc.primera{border:2px solid var(--primary);background:var(--sup)}
+.sc-tit{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;font-weight:700;font-size:1.05rem}
+.sc .resumen{margin-top:10px}
+.sc .resultado{margin-top:10px}
+.sc .explica{font-size:.88rem;color:var(--suave);margin:8px 0 0}
+.etq-sc{font-size:.74rem;font-weight:700;border-radius:999px;padding:2px 9px;background:var(--rojo-lt);color:var(--rojo)}
+.etq-sc.curso{background:var(--primary-lt);color:var(--primary)}
 .pie{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
 .cuentas-grid h3.seccion{margin-bottom:12px}
 
@@ -403,19 +411,11 @@ dialog::backdrop{background:rgba(15,20,45,.55)}
               <span id="manoTexto"></span>
               <strong id="manoValor"></strong>
             </div>
-            <div id="cajaCorte" class="caja" hidden>
-              <h2>Cruzar cuentas</h2>
-              <div class="campo"><label for="corteSemana">Semana a cruzar (lunes a domingo)</label><select id="corteSemana"></select></div>
-              <p class="al-meta" id="corteNota" style="margin:8px 0 0"></p>
-              <div class="campo" style="margin-top:10px"><label for="corteNotas">Nota (opcional)</label><input type="text" id="corteNotas" maxlength="200"></div>
-              <dl class="resumen">
-                <dt>Pagos incluidos</dt><dd id="rCant"></dd>
-                <dt>Efectivo que recibió el profesor</dt><dd id="rEfectivo"></dd>
-                <dt>Transferencias a la academia</dt><dd id="rTransfer"></dd>
-                <dt>Honorario de la semana</dt><dd id="rHonor"></dd>
-              </dl>
-              <div class="resultado" id="rResultado"></div>
-              <div class="pie"><button id="btnCorte" class="btn prim" type="button">Registrar cruce</button></div>
+            <div id="cajaCorte" class="caja">
+              <h2>Semanas por cruzar</h2>
+              <p class="al-meta" style="margin:-6px 0 12px">Cada semana Sebastián se queda con el efectivo que cobró y le corresponden $100.000. Si cobró menos, la academia le completa la diferencia; si cobró más, él le entrega lo que sobra.</p>
+              <ul id="listaPorCruzar" class="lista"></ul>
+              <div class="campo solo-admin" style="margin-top:12px"><label for="corteNotas">Nota para el próximo cruce (opcional)</label><input type="text" id="corteNotas" maxlength="200"></div>
             </div>
           </div>
           <div>
@@ -638,8 +638,8 @@ const RP = {
   },
   textoSaldo(saldo) {
     const prof = RUMBA_CONFIG.profesorNombre.split(' ')[0];
-    if (saldo > 0) return prof + ' entrega ' + RU.dinero(saldo) + ' a la academia';
-    if (saldo < 0) return 'La academia le paga ' + RU.dinero(-saldo) + ' a ' + prof;
+    if (saldo > 0) return prof + ' le entrega ' + RU.dinero(saldo) + ' a la academia';
+    if (saldo < 0) return 'La academia le completa ' + RU.dinero(-saldo) + ' a ' + prof;
     return 'Quedan a paz y salvo';
   },
   whatsappCorte(c) {
@@ -768,42 +768,39 @@ const RUI = {
     $('listaPagos').innerHTML = lista.length ? lista.map(p => RUI.filaPago(p, true)).join('') : '<li class="vacio">No hay pagos en este periodo.</li>';
   },
   cuentas() {
-    const pend = RP.sumar(RP.pendientes());
-    $('manoTexto').textContent = 'Efectivo en manos de ' + RUMBA_CONFIG.profesorNombre + ' sin cruzar';
+    const pend = RP.sumar(RP.pendientes()), prof = RUMBA_CONFIG.profesorNombre.split(' ')[0];
+    $('manoTexto').textContent = prof + ' tiene en su poder, en efectivo de cuotas que aún no se han cruzado:';
     $('manoValor').textContent = RU.dinero(pend.efectivo);
-    $('cajaCorte').hidden = RS.rol !== 'admin';
-    if (RS.rol === 'admin') RUI.pintarCorte();
+    const semanas = RC.semanasSinCruzar();
+    $('listaPorCruzar').innerHTML = semanas.length ? semanas.map((w, i) => {
+      const c = RC.calcular(w), enCurso = c.fin >= RU.hoy();
+      const antes = RP.sumar(RS.pagos.filter(p => !p.anulado && p.corteId && RU.inicioSemana(p.fecha) === w)).efectivo;
+      const explica = c.saldo < 0
+        ? prof + ' se queda con los ' + RU.dinero(c.efectivo) + ' que cobró en efectivo y la academia le da ' + RU.dinero(-c.saldo) + ' más para completar sus ' + RU.dinero(c.honorarios) + '.'
+        : c.saldo > 0 ? prof + ' cobró ' + RU.dinero(c.efectivo) + ' en efectivo: se queda con sus ' + RU.dinero(c.honorarios) + ' y le entrega ' + RU.dinero(c.saldo) + ' a la academia.'
+        : prof + ' cobró exactamente sus ' + RU.dinero(c.honorarios) + '.';
+      return `<li class="sc${i ? '' : ' primera'}">
+        <div class="sc-tit">Semana del ${RU.fecha(w, true)} al ${RU.fecha(c.fin, true)} <span class="etq-sc${enCurso ? ' curso' : ''}">${enCurso ? 'En curso' : 'Terminada, sin cruzar'}</span></div>
+        <dl class="resumen">
+          <dt>Efectivo que cobró ${prof} (lo tiene él)</dt><dd>${RU.dinero(c.efectivo)}</dd>
+          <dt>Transferencias (ya están en la cuenta de la academia)</dt><dd>${RU.dinero(c.transferencias)}</dd>
+          <dt>Lo que le corresponde a ${prof} por la semana</dt><dd>${RU.dinero(c.honorarios)}</dd>
+        </dl>
+        <div class="resultado">${RU.esc(RP.textoSaldo(c.saldo))}</div>
+        <p class="explica">${RU.esc(explica)}${antes ? ' (' + RU.dinero(antes) + ' de esta semana ya se tuvieron en cuenta en el cruce anterior.)' : ''}${c.tardios ? ' Incluye pagos de semanas anteriores que se registraron tarde.' : ''}${enCurso ? ' La semana no ha terminado: los números pueden cambiar.' : ''}</p>
+        <div class="pie solo-admin">${i ? '<span class="al-meta">Se cruza después de la semana anterior</span>' : `<button class="btn prim" type="button" data-accion="cruzarSemana" data-id="${w}">Registrar cruce de esta semana</button>`}</div>
+      </li>`;
+    }).join('') : '<li class="vacio">No hay semanas pendientes por cruzar.</li>';
     const cortes = [...RS.cortes].sort((a, b) => RC.semanaCorte(b).localeCompare(RC.semanaCorte(a)));
     $('listaCortes').innerHTML = cortes.length ? cortes.map(c => `
       <li class="pago">
         <div>
           <div class="p-nom">Semana del ${RU.fecha(RC.semanaCorte(c), true)} al ${RU.fecha(RU.sumarDias(RC.semanaCorte(c), 6), true)}</div>
-          <div class="p-det">Efectivo ${RU.dinero(c.efectivo)} · transferencias ${RU.dinero(c.transferencias)} · honorario ${RU.dinero(c.honorarios)}</div>
+          <div class="p-det">${prof} cobró ${RU.dinero(c.efectivo)} en efectivo · transferencias ${RU.dinero(c.transferencias)} · le correspondían ${RU.dinero(c.honorarios)}</div>
           <div class="estado">${RU.esc(RP.textoSaldo(c.saldo))}</div>
           <button class="btn peq" data-accion="copiarCorte" data-id="${c.id}">Copiar para WhatsApp</button>
         </div>
       </li>`).join('') : '<li class="vacio">Aún no hay cruces registrados.</li>';
-  },
-  corteDefaults(ini) {
-    const pend = RC.semanasSinCruzar(), sel = $('corteSemana');
-    sel.innerHTML = pend.length ? pend.map((w, i) => `<option value="${w}"${i ? ' disabled' : ''}>Del ${RU.fecha(w, true)} al ${RU.fecha(RU.sumarDias(w, 6), true)}${i ? ' (primero cruza la anterior)' : ''}</option>`).join('')
-      : '<option value="">No hay semanas por cruzar</option>';
-    sel.value = pend[0] || '';
-    RUI.pintarCorte();
-  },
-  pintarCorte() {
-    const ini = $('corteSemana').value;
-    $('btnCorte').disabled = !ini;
-    if (!ini) { ['rCant', 'rEfectivo', 'rTransfer', 'rHonor', 'rResultado', 'corteNota'].forEach(id => { $(id).textContent = ''; }); return null; }
-    const c = RC.calcular(ini);
-    $('rCant').textContent = c.incluidos.length;
-    $('rEfectivo').textContent = RU.dinero(c.efectivo);
-    $('rTransfer').textContent = RU.dinero(c.transferencias);
-    $('rHonor').textContent = RU.dinero(c.honorarios);
-    $('rResultado').textContent = RP.textoSaldo(c.saldo);
-    $('corteNota').textContent = (c.fin >= RU.hoy() ? 'Esta semana aún no termina: los pagos que se registren después del cruce pasan a la semana siguiente. ' : '') +
-      (c.tardios ? 'Incluye ' + c.tardios + (c.tardios === 1 ? ' pago registrado tarde' : ' pagos registrados tarde') + ' de una semana ya cruzada.' : '');
-    return c;
   }
 };
 
@@ -1139,7 +1136,6 @@ const RSEM = {
   cruzar() {
     if (RS.rol !== 'admin') return;
     RA.tab('cuentas');
-    RUI.corteDefaults();
     $('cajaCorte').scrollIntoView({ block: 'start' });
   }
 };
@@ -1257,7 +1253,6 @@ const RA = {
     $('lnkPanel').hidden = RS.rol !== 'admin';
     document.body.classList.toggle('es-profe', RS.rol !== 'admin');
     if (!RS.asisFecha) RAS.cambiarFecha(RAS.fechaSugerida());
-    if (RS.rol === 'admin') RUI.corteDefaults();
     RA.tab(RS.tab);
   },
   tab(nombre) {
@@ -1427,15 +1422,14 @@ const RA = {
   },
 
   /* Cruce de cuentas (solo administrador) */
-  async registrarCorte() {
-    if (RS.rol !== 'admin') return;
-    const c = RUI.pintarCorte();
-    if (!c) return RUI.toast('No hay semanas por cruzar.', true);
+  async registrarCorte(ini, btn) {
+    if (RS.rol !== 'admin' || !ini) return;
+    const c = RC.calcular(ini);
     if (RC.semanasSinCruzar()[0] !== c.ini) return RUI.toast('Primero cruza la semana anterior.', true);
     if (c.incluidos.length > 450) return RUI.toast('Demasiados pagos en un solo cruce.', true);
     if (!confirm('¿Registrar el cruce de la semana del ' + RU.fecha(c.ini, true) + ' al ' + RU.fecha(c.fin, true) + '?\n\n' + RP.textoSaldo(c.saldo))) return;
 
-    const btn = $('btnCorte'); btn.disabled = true; btn.textContent = 'Guardando…';
+    btn.disabled = true; btn.textContent = 'Guardando…';
     try {
       const ref = doc(collection(db, COL.cortes));
       const lote = writeBatch(db);
@@ -1450,9 +1444,8 @@ const RA = {
       await lote.commit();
       $('corteNotas').value = '';
       RUI.toast('Cruce registrado');
-      RUI.corteDefaults();
-    } catch (e) { RUI.toast(RD.errorTexto(e), true); }
-    finally { btn.disabled = false; btn.textContent = 'Registrar cruce'; }
+      RUI.cuentas();
+    } catch (e) { RUI.toast(RD.errorTexto(e), true); btn.disabled = false; btn.textContent = 'Registrar cruce de esta semana'; }
   }
 };
 
@@ -1475,8 +1468,6 @@ $('btnEliminarAlumna').addEventListener('click', RA.eliminarAlumna);
 $('btnGuardarPago').addEventListener('click', RA.guardarPago);
 $('pgPlan').addEventListener('change', RA.cambiarPlan);
 $('pgDesde').addEventListener('change', RA.cubrePago);
-$('corteSemana').addEventListener('change', RUI.pintarCorte);
-$('btnCorte').addEventListener('click', RA.registrarCorte);
 $('btnCopiarPend').addEventListener('click', () => RU.copiar(RG.textoPendientes()));
 $('btnLinkInsc').addEventListener('click', RSOL.copiarLink);
 $('btnGuardarEsp').addEventListener('click', RESP.guardarEsp);
@@ -1505,6 +1496,7 @@ document.addEventListener('click', e => {
     editar: () => RA.abrirAlumna(id),
     anular: () => RA.anular(id),
     marcar: () => RAS.marcar(id),
+    cruzarSemana: () => RA.registrarCorte(id, b),
     nuevaEsp: () => RESP.abrirEsp(),
     activar: () => RA.cambiarActiva(id, true),
     desactivar: () => RA.cambiarActiva(id, false),
