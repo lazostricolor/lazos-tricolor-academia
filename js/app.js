@@ -10,6 +10,7 @@ async function init(){
     // 1. Fecha real de Colombia — timeout 3s para no bloquear
     await Promise.race([sincronizarFecha(), new Promise(r=>setTimeout(r,3000))]);
     startClock();
+    llenarSelectsCategorias();   // selects de categoría desde CATEGORIAS (state.js)
 
     // 2. Mes activo de cada sección = hoy real
     const hoy=getMesHoy();

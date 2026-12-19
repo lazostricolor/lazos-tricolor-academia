@@ -103,7 +103,7 @@ function renderPreinscripciones() {
             ${p.fecha_nacimiento?`<div style="font-size:11px;color:var(--text2)">${esc(p.fecha_nacimiento)}</div>`:''}
           </td>
           <td>${p.edad?esc(p.edad)+' años':'—'}</td>
-          <td><span class="badge badge-inf" style="font-size:10px">${esc(p.categoria||'—')}</span></td>
+          <td><span class="badge badge-inf" style="font-size:10px">${esc(p.categoria?catNombre(p.categoria):'—')}</span></td>
           <td>
             <a href="https://wa.me/57${p.telefono.replace(/\D/g,'')}" target="_blank"
                style="color:var(--success);font-weight:600;text-decoration:none">📲 ${esc(p.telefono)}</a>
@@ -205,7 +205,7 @@ function verDetallePreinsc(idx) {
       ${[
         ['Fecha nac.', p.fecha_nacimiento||'—'],
         ['Edad', p.edad?p.edad+' años':'—'],
-        ['Categoría', p.categoria||'—'],
+        ['Categoría', p.categoria?catNombre(p.categoria):'—'],
         ['Experiencia', p.experiencia||'—'],
         ['Teléfono', p.telefono],
         ['Correo', p.correo||'—'],
@@ -243,7 +243,7 @@ function actualizarAlumnaExistente(idx) {
 
   // Crear selector de alumnas existentes
   const opciones = DB.alumnos.map(a =>
-    `<option value="${esc(a.id)}">${esc(a.nombre)} (${esc(a.categoria)})</option>`
+    `<option value="${esc(a.id)}">${esc(a.nombre)} (${esc(catNombre(a.categoria))})</option>`
   ).join('');
 
   if(!opciones){ toast('No hay alumnas registradas aún','info'); return; }
@@ -287,7 +287,7 @@ function confirmarActualizarAlumna(preinscId, preinscIdx) {
 
   // Actualizar solo campos que llegaron en la preinscripción (no sobreescribir foto ni id ni pagos)
   if(p.fecha_nacimiento) alumna.nacimiento = p.fecha_nacimiento;
-  if(p.categoria && ['Infantil','Juvenil','Adulto','Adulto Mayor'].includes(p.categoria)) alumna.categoria = p.categoria;
+  if(p.categoria && CATS.includes(p.categoria)) alumna.categoria = p.categoria;
   if(p.telefono)   alumna.telefono   = p.telefono;
   if(p.correo)     alumna.correo     = p.correo;
   if(p.direccion)  alumna.direccion  = p.direccion;
@@ -324,7 +324,8 @@ function convertirAAlumna(idx) {
   document.getElementById('modal-alumna-title').textContent = 'Nueva Alumna — desde preinscripción';
   document.getElementById('a-nombre').value   = p.nombre;
   document.getElementById('a-nacimiento').value = p.fecha_nacimiento||'';
-  document.getElementById('a-categoria').value  = ['Infantil','Juvenil','Adulto','Adulto Mayor'].includes(p.categoria||p.grupo)?( p.categoria||p.grupo):'Adulto';
+  document.getElementById('a-categoria').innerHTML = catOptions('');
+  document.getElementById('a-categoria').value  = CATS.includes(p.categoria)?p.categoria:CATS[0];
   document.getElementById('a-telefono').value   = p.telefono;
   document.getElementById('a-correo').value     = p.correo;
   document.getElementById('a-direccion').value  = p.direccion||'';

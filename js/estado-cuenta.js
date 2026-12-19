@@ -258,7 +258,7 @@ function ecRenderEstadoCuenta(){
         <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Alumna</div>
         <div style="font-weight:700">${ecEscapar(a.nombre)}</div>
         <div style="font-size:12px;color:var(--muted)">
-          ${ecEscapar(a.categoria||'—')} · Ingreso: ${a.fechaIngreso||'—'}
+          ${ecEscapar(a.categoria?catNombre(a.categoria):'—')} · Ingreso: ${a.fechaIngreso||'—'}
         </div>
         <div style="font-size:12px;color:var(--muted)">${condiciones.join(' · ')}</div>
       </div>
@@ -426,7 +426,7 @@ function ecHtmlPDF(est, logoSrc){
         <td style="width:33%;background:#f3f4f6;border-left:3px solid #3a57e8;padding:8px 11px;vertical-align:top">
           <div style="font-size:9.5px;text-transform:uppercase;color:#6b7280;letter-spacing:.6px">Alumna</div>
           <div style="font-weight:700">${ecEscapar(a.nombre)}</div>
-          <div style="font-size:11px;color:#6b7280">${ecEscapar(a.categoria||'—')}</div>
+          <div style="font-size:11px;color:#6b7280">${ecEscapar(a.categoria?catNombre(a.categoria):'—')}</div>
         </td>
         <td style="width:6px"></td>
         <td style="width:33%;background:#f3f4f6;border-left:3px solid #3a57e8;padding:8px 11px;vertical-align:top">

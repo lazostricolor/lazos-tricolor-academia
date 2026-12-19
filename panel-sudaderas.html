@@ -563,7 +563,7 @@ const ESTADO_BADGE = {
 function fila(alumna, r){
   const nombre = alumna ? alumna.nombre : (r ? r.nombre : '');
   let cat;
-  if(alumna)                       cat = alumna.categoria || '—';
+  if(alumna)                       cat = (CAT_NOMBRE[alumna.categoria]||alumna.categoria) || '—';
   else if(r && r.particular)       cat = 'Particular';
   else if(r && r.alumnaId != null){
     // Pieza extra enlazada a una alumna: recupera su categoría
@@ -621,7 +621,9 @@ function fila(alumna, r){
   </tr>`;
 }
 
-const CATS_ORD = ['Infantil','Juvenil','Adulto','Adulto Mayor'];
+// Mismo orden y nombres que el panel (js/state.js → CATEGORIAS)
+const CATS_ORD = ['Babies','Infantil','Juvenil A','Juvenil B','Juvenil','Adulto','Adulto Mayor'];
+const CAT_NOMBRE = {Babies:'Babies','Infantil':'Junior','Juvenil A':'Juvenil A','Juvenil B':'Juvenil B','Juvenil':'Juvenil (sin A/B)','Adulto':'Adultos','Adulto Mayor':'Senior'};
 
 function pintar(){
   /* Solo la SUDADERA ocupa la fila de la alumna. Las piezas extra
@@ -653,7 +655,7 @@ function pintar(){
   let filas = '';
   [...CATS_ORD, 'Otras'].forEach(cat=>{
     const lista = porCat[cat]; if(!lista || !lista.length) return;
-    filas += `<tr class="sud-catrow"><td colspan="7">${cat} · ${lista.length}</td></tr>`;
+    filas += `<tr class="sud-catrow"><td colspan="7">${CAT_NOMBRE[cat]||cat} · ${lista.length}</td></tr>`;
     lista.forEach(a=>{
       const r = porAlumna[String(a.id)];
       if(r) usados.add(r.id);
@@ -1027,7 +1029,7 @@ $('#sud-btnNueva').onclick = ()=>{
   const conRegistro = new Set(datos.filter(r=>r.alumnaId!=null).map(r=>String(r.alumnaId)));
   const disponibles = alumnas.filter(a=>!conRegistro.has(String(a.id)));
   $('#sud-nvAlumna').innerHTML = disponibles.length
-    ? disponibles.map(a=>`<option value="${a.id}">${a.nombre}${a.categoria?' — '+a.categoria:''}</option>`).join('')
+    ? disponibles.map(a=>`<option value="${a.id}">${a.nombre}${a.categoria?' — '+(CAT_NOMBRE[a.categoria]||a.categoria):''}</option>`).join('')
     : `<option value="">(Todas las alumnas activas ya tienen talla)</option>`;
   $('#sud-ovNueva').style.display='flex';
 };
@@ -1315,7 +1317,7 @@ $('#sud-btnExtra').onclick = ()=>{
 
   $('#sud-exAlumna').innerHTML =
     `<option value="">— Particular (no es alumna) —</option>` +
-    alumnas.map(a=>`<option value="${a.id}">${a.nombre}${a.categoria?' — '+a.categoria:''}</option>`).join('');
+    alumnas.map(a=>`<option value="${a.id}">${a.nombre}${a.categoria?' — '+(CAT_NOMBRE[a.categoria]||a.categoria):''}</option>`).join('');
 
   $('#sud-exProducto').innerHTML = Object.keys(Sudaderas.PRODUCTOS)
     .map(k=>{

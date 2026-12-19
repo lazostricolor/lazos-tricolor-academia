@@ -88,7 +88,7 @@ function generarRecibo(alumnaId){
       + '<div style="color:#555">Hemos recibido de:</div>'
       + '<div style="font-size:15px;font-weight:800;margin-bottom:10px">'+esc(acudiente)+'</div>'
       + _reciboLinea('Alumna', a.nombre)
-      + _reciboLinea('Categoría', a.categoria||'—')
+      + _reciboLinea('Categoría', a.categoria?catNombre(a.categoria):'—')
       + _reciboLinea('Concepto', 'Mensualidad '+mesLabel(mk))
       + _reciboLinea('Fecha de pago', fechaPago)
     + '</div>'

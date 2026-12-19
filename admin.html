@@ -114,9 +114,8 @@
         </div>
         <div class="filters">
           <input type="text" class="search-input" id="alumnos-search" placeholder="🔍 Buscar alumna..." oninput="renderAlumnos()">
-          <select class="filter-select" id="alumnos-cat" onchange="renderAlumnos()">
+          <select class="filter-select" id="alumnos-cat" onchange="renderAlumnos()" data-cats="vacia:Todas las categorías" data-cats-todas>
             <option value="">Todas las categorías</option>
-            <option>Infantil</option><option>Juvenil</option><option>Adulto</option><option>Adulto Mayor</option>
           </select>
           <select class="filter-select" id="alumnos-estado" onchange="renderAlumnos()">
             <option value="">Todos los estados</option>
@@ -412,9 +411,7 @@
           </div>
           <div class="form-group">
             <label>Categoría *</label>
-            <select id="a-categoria">
-              <option>Infantil</option><option>Juvenil</option><option selected>Adulto</option><option>Adulto Mayor</option>
-            </select>
+            <select id="a-categoria" data-cats></select>
           </div>
           <div class="form-group">
             <label>Género</label>
@@ -661,12 +658,8 @@
         </div>
         <div class="form-group full">
           <label>Filtrar elenco por categoría</label>
-          <select id="ev-catFiltro" onchange="filtrarElencoPres()">
+          <select id="ev-catFiltro" onchange="filtrarElencoPres()" data-cats="vacia:🌟 Todas las categorías">
             <option value="">🌟 Todas las categorías</option>
-            <option value="Infantil">Infantil</option>
-            <option value="Juvenil">Juvenil</option>
-            <option value="Adulto">Adulto</option>
-            <option value="Adulto Mayor">Adulto Mayor</option>
           </select>
         </div>
         <div class="form-group full">
@@ -711,24 +704,7 @@
       </div>
       <div class="form-group">
         <label style="margin-bottom:10px;display:block">Categorías que asisten *</label>
-        <div id="extra-cats" style="display:flex;flex-direction:column;gap:10px">
-          <label class="lt-check-item" style="display:flex;align-items:center;gap:10px;padding:10px 14px;border:1px solid var(--border);border-radius:12px;cursor:pointer">
-            <input type="checkbox" value="Infantil" checked style="width:auto;accent-color:var(--inf)">
-            <span style="font-size:13px;font-weight:600">💃 Infantil</span>
-          </label>
-          <label class="lt-check-item" style="display:flex;align-items:center;gap:10px;padding:10px 14px;border:1px solid var(--border);border-radius:12px;cursor:pointer">
-            <input type="checkbox" value="Juvenil" checked style="width:auto;accent-color:var(--juv)">
-            <span style="font-size:13px;font-weight:600">💃 Juvenil</span>
-          </label>
-          <label class="lt-check-item" style="display:flex;align-items:center;gap:10px;padding:10px 14px;border:1px solid var(--border);border-radius:12px;cursor:pointer">
-            <input type="checkbox" value="Adulto" checked style="width:auto;accent-color:var(--adu)">
-            <span style="font-size:13px;font-weight:600">💃 Adulto</span>
-          </label>
-          <label class="lt-check-item" style="display:flex;align-items:center;gap:10px;padding:10px 14px;border:1px solid var(--border);border-radius:12px;cursor:pointer">
-            <input type="checkbox" value="Adulto Mayor" checked style="width:auto;accent-color:var(--adum)">
-            <span style="font-size:13px;font-weight:600">💃 Adulto Mayor</span>
-          </label>
-        </div>
+        <div id="extra-cats" style="display:flex;flex-direction:column;gap:10px"></div>
       </div>
     </div>
     <div class="modal-footer">
@@ -1152,12 +1128,8 @@
         </div>
         <div class="form-group">
           <label>Categoría de danza</label>
-          <select id="rec-catDanza">
+          <select id="rec-catDanza" data-cats="vacia:🌟 Todas las categorías">
             <option value="">🌟 Todas las categorías</option>
-            <option value="Infantil">Infantil</option>
-            <option value="Juvenil">Juvenil</option>
-            <option value="Adulto">Adulto</option>
-            <option value="Adulto Mayor">Adulto Mayor</option>
           </select>
           <small style="font-size:11px;color:var(--muted)">Solo las alumnas de esta categoría participan del recaudo.</small>
         </div>

@@ -86,9 +86,45 @@ function nombreAlumnaId(id, nombreGuardado){
 
 function formatCOP(n){ return '$'+n.toLocaleString('es-CO'); }
 function iniciales(n){ return n.split(' ').slice(0,2).map(p=>p[0]).join('').toUpperCase(); }
+// ── Categorías (configuradas en state.js → CATEGORIAS) ──
+function catInfo(id){
+  return CATEGORIAS.find(c=>c.id===id) || {id:id||'', nombre:id||'Sin categoría', sub:'', color:'#8a92a6', dias:[], activa:false};
+}
+function catNombre(id){ return catInfo(id).nombre; }
+function catColor(id){ return catInfo(id).color; }
+function catRgba(id,a){
+  const h=catColor(id).replace('#','');
+  return 'rgba('+parseInt(h.substr(0,2),16)+','+parseInt(h.substr(2,2),16)+','+parseInt(h.substr(4,2),16)+','+a+')';
+}
+// Categorías a mostrar para una lista de alumnas: las activas, más cualquier
+// otra (dormida o antigua) que todavía tenga alguna alumna, para no perderla de vista.
+function catsEnUso(lista){
+  const enUso=new Set((lista||[]).map(a=>a&&a.categoria).filter(Boolean));
+  const ids=CATEGORIAS.filter(c=>c.activa||enUso.has(c.id)).map(c=>c.id);
+  enUso.forEach(x=>{ if(!ids.includes(x)) ids.push(x); });
+  return ids;
+}
+// <option> de categorías. actual: la que tiene la alumna (si está dormida, igual aparece).
+function catOptions(actual, opts){
+  opts=opts||{};
+  let lista=CATEGORIAS.filter(c=>c.activa || opts.todas || c.id===actual);
+  if(actual && !lista.some(c=>c.id===actual)) lista=lista.concat([catInfo(actual)]);
+  return (opts.vacia?'<option value="">'+esc(opts.vacia)+'</option>':'')
+    + lista.map(c=>'<option value="'+esc(c.id)+'"'+(c.id===actual?' selected':'')+'>'
+      +esc(c.nombre+(c.sub?' ('+c.sub+')':'')+(c.activa?'':' · dormida'))+'</option>').join('');
+}
+// Llena todos los <select data-cats="…"> del panel con las categorías.
+// data-cats="vacia:Texto" agrega una primera opción vacía (para filtros).
+function llenarSelectsCategorias(){
+  document.querySelectorAll('select[data-cats]').forEach(sel=>{
+    const v=sel.value, cfg=sel.getAttribute('data-cats')||'';
+    const vacia=cfg.indexOf('vacia:')===0?cfg.slice(6):'';
+    sel.innerHTML=catOptions(v,{vacia:vacia, todas:sel.hasAttribute('data-cats-todas')});
+    if(v) sel.value=v;
+  });
+}
 function catBadge(c){
-  const m={Infantil:'inf',Juvenil:'juv','Adulto':'adu','Adulto Mayor':'adum'};
-  return `<span class="badge badge-${m[c]||'inf'}">${c}</span>`;
+  return `<span class="badge" style="background:${catRgba(c,.1)};color:${catColor(c)}">${esc(catNombre(c))}</span>`;
 }
 function getPago(id,mk){ return (DB.pagos[id]&&DB.pagos[id][mk])||{pagado:false,beca:false,fechaPago:null}; }
 function setPago(id,mk,data){

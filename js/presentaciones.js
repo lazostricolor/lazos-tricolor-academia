@@ -68,7 +68,7 @@ function renderPresentaciones(){
     const asistentes=elenco.length;
     const total=DB.alumnos.length;
     const pct=total?Math.round(asistentes/total*100):0;
-    const catEtiqueta = ev.categoria ? '<span class="badge" style="background:var(--card2);color:var(--text2);font-size:10px;margin-left:6px">'+esc(ev.categoria)+'</span>' : '';
+    const catEtiqueta = ev.categoria ? '<span class="badge" style="background:var(--card2);color:var(--text2);font-size:10px;margin-left:6px">'+esc(catNombre(ev.categoria))+'</span>' : '';
     return'<div class="pres-card">'
       +'<div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px">'
         +'<div>'
@@ -160,7 +160,7 @@ function _renderElencoCheck(){
 
   const html = activas.map(function(a){
     return '<div class="check-group"><input type="checkbox" id="ev-a-'+a.id+'" value="'+a.id+'"'+(estaMarcado(a.id)?' checked':'')+'>'
-      +'<label for="ev-a-'+a.id+'">'+esc(a.nombre)+' <span style="color:var(--muted);font-size:11px">('+esc(a.categoria)+')</span></label></div>';
+      +'<label for="ev-a-'+a.id+'">'+esc(a.nombre)+' <span style="color:var(--muted);font-size:11px">('+esc(catNombre(a.categoria))+')</span></label></div>';
   }).join('')
   + retiradasEnElenco.map(function(a){
     return '<div class="check-group"><input type="checkbox" id="ev-a-'+a.id+'" value="'+a.id+'"'+(estaMarcado(a.id)?' checked':'')+'>'

@@ -184,13 +184,13 @@ function renderDashboard(){
 
   // Dist categorías
   const dist={};
-  CATS.forEach(c=>dist[c]=0);
+  const catsDash=catsEnUso(activas);
+  catsDash.forEach(c=>dist[c]=0);
   activas.forEach(a=>dist[a.categoria]=(dist[a.categoria]||0)+1);
-  const catColors={Infantil:'var(--inf)',Juvenil:'var(--juv)',Adulto:'var(--adu)','Adulto Mayor':'var(--adum)'};
-  document.getElementById('dash-dist').innerHTML=CATS.map(c=>`
+  document.getElementById('dash-dist').innerHTML=catsDash.map(c=>`
     <div class="dist-item">
-      <div class="cat-num" style="color:${catColors[c]}">${dist[c]}</div>
-      <div class="cat-name">${c}</div>
+      <div class="cat-num" style="color:${catColor(c)}">${dist[c]}</div>
+      <div class="cat-name">${esc(catNombre(c))}</div>
     </div>
   `).join('');
 
@@ -225,6 +225,7 @@ function renderDashCharts(mk,activas){
   const ultimoDiaMes=new Date(y,m,0);
   const semanas=[];
   const catDatasets={};
+  const CATS=catsEnUso(activas);   // local: activas + dormidas con alumnas
   CATS.forEach(c=>{catDatasets[c]=[];});
 
   // Dividir el mes en semanas (lunes a domingo)
@@ -309,15 +310,15 @@ function renderDashCharts(mk,activas){
     // Asistencia semanal — barras apiladas: normal (sólido) + extra (rayado/claro)
     const elA=document.getElementById('chart-asist');
     if(elA){
-      const coloresCat=['rgba(214,0,106,.75)','rgba(26,153,0,.75)','rgba(201,80,0,.75)','rgba(0,119,182,.75)'];
-      const coloresExtra=['rgba(214,0,106,.25)','rgba(26,153,0,.25)','rgba(201,80,0,.25)','rgba(0,119,182,.25)'];
+      const coloresCat=CATS.map(c=>catRgba(c,.75));
+      const coloresExtra=CATS.map(c=>catRgba(c,.25));
       const dsNorm=CATS.map((c,i)=>({
-        label:c, data:catDatasets[c],
+        label:catNombre(c), data:catDatasets[c],
         backgroundColor:coloresCat[i],
         borderRadius:0, borderSkipped:false, stack:c
       }));
       const dsExtra=CATS.map((c,i)=>({
-        label:c+' (día extra)', data:catDatasetsExtra[c],
+        label:catNombre(c)+' (día extra)', data:catDatasetsExtra[c],
         backgroundColor:coloresExtra[i],
         borderColor:coloresCat[i],
         borderWidth:1.5,
@@ -334,8 +335,7 @@ function renderDashCharts(mk,activas){
               filter:function(item){
                 // Mostrar solo categorías con días extra este mes
                 if(item.text.includes('día extra')){
-                  const cat=item.text.replace(' (día extra)','');
-                  const idx=CATS.indexOf(cat);
+                  const cat=CATS.find(c=>catNombre(c)===item.text.replace(' (día extra)',''));
                   return catDatasetsExtra[cat]&&catDatasetsExtra[cat].some(v=>v>0);
                 }
                 return true;

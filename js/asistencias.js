@@ -51,8 +51,8 @@ function renderAsistencias(){
   // ── Gráfico de asistencia ──
   {
     let totPres=0,totDias=0;
-    const catPres={Infantil:0,Juvenil:0,Adulto:0,'Adulto Mayor':0};
-    const catTot={Infantil:0,Juvenil:0,Adulto:0,'Adulto Mayor':0};
+    const catsG=catsEnUso(activas);
+    const catPres={}, catTot={};
     activas.forEach(a=>{
       getDiasClaseMes(a,mk).forEach(d=>{
         catTot[a.categoria]=(catTot[a.categoria]||0)+1; totDias++;
@@ -60,10 +60,7 @@ function renderAsistencias(){
       });
     });
     const pctG=totDias?Math.round(totPres/totDias*100):0;
-    const pctsCat=[catTot.Infantil,catTot.Juvenil,catTot.Adulto,catTot['Adulto Mayor']].map((t,i)=>{
-      const keys=['Infantil','Juvenil','Adulto','Adulto Mayor'];
-      return t?Math.round((catPres[keys[i]]||0)/t*100):0;
-    });
+    const pctsCat=catsG.map(c=>catTot[c]?Math.round((catPres[c]||0)/catTot[c]*100):0);
     const chartAsist=document.getElementById('asist-charts');
     if(chartAsist){
       ['ch-asist-bar','ch-asist-donut'].forEach(id=>{const el=document.getElementById(id);if(el&&el._ch){el._ch.destroy();el._ch=null;}});
@@ -87,8 +84,8 @@ function renderAsistencias(){
         const tc='#8a92a6',gc='rgba(0,0,0,.06)';
         const elB=document.getElementById('ch-asist-bar');
         if(elB) elB._ch=new Chart(elB,{type:'bar',
-          data:{labels:['Infantil','Juvenil','Adulto','Ad.Mayor'],
-            datasets:[{label:'%',data:pctsCat,backgroundColor:['rgba(214,0,106,.75)','rgba(26,153,0,.75)','rgba(201,80,0,.75)','rgba(0,119,182,.75)'],borderRadius:4}]},
+          data:{labels:catsG.map(catNombre),
+            datasets:[{label:'%',data:pctsCat,backgroundColor:catsG.map(c=>catRgba(c,.75)),borderRadius:4}]},
           options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
             scales:{x:{ticks:{color:tc,font:{size:9}},grid:{color:gc}},y:{ticks:{color:tc,font:{size:9}},grid:{color:gc},beginAtZero:true,max:100}}}
         });
@@ -103,15 +100,14 @@ function renderAsistencias(){
 
   // Agrupar por categoría
   let html='';
-  const catColors={Infantil:'var(--inf)',Juvenil:'var(--juv)',Adulto:'var(--adu)','Adulto Mayor':'var(--adum)'};
-  CATS.forEach(cat=>{
+  catsEnUso(activas).forEach(cat=>{
     const grupo=activas.filter(a=>a.categoria===cat);
     if(!grupo.length) return;
     const diasCat=getDiasClaseMes({categoria:cat},mk);
     const extras=DB.extraDias[mk]||[];
     html+=`<div class="table-card" style="margin-bottom:16px">
-      <div class="table-card-header" style="border-left:3px solid ${catColors[cat]}">
-        <h3>${cat} <span style="color:var(--muted);font-weight:400">(${grupo.length})</span></h3>
+      <div class="table-card-header" style="border-left:3px solid ${catColor(cat)}">
+        <h3>${esc(catNombre(cat))} <span style="color:var(--muted);font-weight:400">(${grupo.length})</span></h3>
         <small style="color:var(--muted);font-size:11px">Días de clase: ${diasCat.length}</small>
       </div>
       <div style="overflow-x:auto">
@@ -208,8 +204,11 @@ function agregarDiaExtra(){
   // Pre-llenar con el mes activo
   const mk = mesSec.asist;
   document.getElementById('extra-fecha').value = mk+'-01';
-  document.getElementById('extra-cats').querySelectorAll('input[type=checkbox]')
-    .forEach(cb=>cb.checked=true); // todas marcadas por defecto
+  // Una casilla por categoría en uso (activas + dormidas con alumnas), todas marcadas
+  document.getElementById('extra-cats').innerHTML=catsEnUso(DB.alumnos).map(c=>
+    `<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px">
+      <input type="checkbox" value="${esc(c)}" checked style="width:16px;height:16px;accent-color:${catColor(c)}">
+      <span style="color:${catColor(c)};font-weight:600">${esc(catNombre(c))}</span></label>`).join('');
   const rClase=document.querySelector('input[name=extra-tipo][value=clase]');
   if(rClase) rClase.checked=true;
   onCambioTipoExtra();
@@ -252,7 +251,7 @@ function guardarDiaExtra(){
     if(!DB.extraDias) DB.extraDias={};
     // Migrar si es array legacy de strings
     if(Array.isArray(DB.extraDias[mk]) && DB.extraDias[mk].length>0 && typeof DB.extraDias[mk][0]==='string'){
-      DB.extraDias[mk] = DB.extraDias[mk].map(f=>({fecha:f, cats:['Infantil','Juvenil','Adulto','Adulto Mayor']}));
+      DB.extraDias[mk] = DB.extraDias[mk].map(f=>({fecha:f, cats:CATEGORIAS.map(c=>c.id)}));
     }
     if(!Array.isArray(DB.extraDias[mk])) DB.extraDias[mk]=[];
     DB.extraDias[mk] = DB.extraDias[mk].filter(e=>(e.fecha||e)!==fecha);
@@ -301,8 +300,8 @@ const MENSAJES_RANK = [
 ];
 
 function generarRanking(mk){
-  const CATS=['Infantil','Juvenil','Adulto','Adulto Mayor'];
   const activas=getAlumnasMes(mk);
+  const CATS=catsEnUso(activas);
   if(!activas.length){ var ar=document.getElementById('asist-ranking'); if(ar) ar.innerHTML=''; return; }
 
   const stats=activas.map(function(a){
@@ -322,8 +321,9 @@ function generarRanking(mk){
   var rankingPorCat={};
   CATS.forEach(function(cat){ rankingPorCat[cat]=todasPorCat[cat].slice(0,3); });
 
-  var catColores={Infantil:'#d6006a',Juvenil:'#1a9900',Adulto:'#c95000','Adulto Mayor':'#0077b6'};
-  var catIconos={Infantil:'💃',Juvenil:'🎭',Adulto:'🌟','Adulto Mayor':'⭐'};
+  var catColores={}, catIconos={};
+  var _ic={Babies:'🧸',Infantil:'💃','Juvenil A':'🎭','Juvenil B':'🎭',Juvenil:'🎭',Adulto:'🌟','Adulto Mayor':'⭐'};
+  CATS.forEach(function(c){ catColores[c]=catColor(c); catIconos[c]=_ic[c]||'💃'; });
   var medallas=['🥇','🥈','🥉'];
   var mesNom=mesLabel(mk);
 
@@ -336,7 +336,7 @@ function generarRanking(mk){
     var lista=todasPorCat[cat];
     if(!lista.length) return;
     var promCat=Math.round(lista.reduce(function(s,a){return s+a.pct;},0)/lista.length);
-    topTexto+=catIconos[cat]+' *'+cat+'* (promedio '+promCat+'%)\n';
+    topTexto+=catIconos[cat]+' *'+catNombre(cat)+'* (promedio '+promCat+'%)\n';
     lista.forEach(function(a,i){
       var pos = i<3 ? medallas[i] : '   ';
       topTexto+=pos+' '+_emojiPct(a.pct)+' '+a.nombre+' — *'+a.pct+'%* ('+a.pres+'/'+a.total+')\n';
@@ -364,7 +364,7 @@ function generarRanking(mk){
         +'</div>';
     });
     tarjetas+='<div style="background:var(--card2);border-radius:12px;padding:14px">'
-      +'<div class="ranking-cat-title" style="color:'+color+'">'+catIconos[cat]+' '+cat+'</div>'
+      +'<div class="ranking-cat-title" style="color:'+color+'">'+catIconos[cat]+' '+esc(catNombre(cat))+'</div>'
       +filas
       +'</div>';
   });

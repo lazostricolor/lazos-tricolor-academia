@@ -43,8 +43,7 @@ function renderAlumnos(){
   });
 
   // ── Resumen por categoría y género ──
-  const CATS_R=['Infantil','Juvenil','Adulto','Adulto Mayor'];
-  const catColorsR={Infantil:'var(--inf)',Juvenil:'var(--juv)',Adulto:'var(--adu)','Adulto Mayor':'var(--adum)'};
+  const CATS_R=catsEnUso(todasActivas);
   // resumen[cat] = {F, M, S} (S = sin género definido)
   const resumen={}; CATS_R.forEach(c=>resumen[c]={F:0,M:0,S:0});
   let totF=0,totM=0,totS=0;
@@ -59,8 +58,8 @@ function renderAlumnos(){
   if(resWrap){
     let cardsHTML=CATS_R.map(c=>{
       const r=resumen[c]; const tot=r.F+r.M+r.S;
-      return `<div style="flex:1;min-width:150px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 16px;border-left:4px solid ${catColorsR[c]}">
-        <div style="font-size:12px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">${c}</div>
+      return `<div style="flex:1;min-width:150px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 16px;border-left:4px solid ${catColor(c)}">
+        <div style="font-size:12px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">${esc(catNombre(c))}</div>
         <div style="font-size:26px;font-weight:800;line-height:1;margin-bottom:8px">${tot}</div>
         <div style="display:flex;gap:12px;font-size:12px">
           <span style="color:#d6006a;font-weight:600">♀ ${r.F}</span>
@@ -82,7 +81,7 @@ function renderAlumnos(){
   }
 
   // ── Gráfico de distribución por categoría ──
-  const dist={Infantil:0,Juvenil:0,Adulto:0,'Adulto Mayor':0};
+  const dist={}; CATS_R.forEach(c=>dist[c]=0);
   todasActivas.forEach(a=>{ if(dist[a.categoria]!==undefined) dist[a.categoria]++; });
   const pagadasCnt=todasActivas.filter(a=>getPago(a.id,mk).pagado).length;
   const pendCnt=todasActivas.length-pagadasCnt;
@@ -106,8 +105,8 @@ function renderAlumnos(){
       const tc='#8a92a6';
       const elC=document.getElementById('ch-alumnos-cat');
       if(elC) elC._ch=new Chart(elC,{type:'doughnut',
-        data:{labels:Object.keys(dist),datasets:[{data:Object.values(dist),
-          backgroundColor:['rgba(214,0,106,.75)','rgba(26,153,0,.75)','rgba(201,80,0,.75)','rgba(0,119,182,.75)'],borderWidth:2,borderColor:'#fff'}]},
+        data:{labels:CATS_R.map(catNombre),datasets:[{data:CATS_R.map(c=>dist[c]),
+          backgroundColor:CATS_R.map(c=>catRgba(c,.75)),borderWidth:2,borderColor:'#fff'}]},
         options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:tc,font:{size:11},boxWidth:12,padding:8}}}}
       });
       const elP=document.getElementById('ch-alumnos-pagos');
@@ -119,15 +118,14 @@ function renderAlumnos(){
     },80);
   }
 
-  const catColors={Infantil:'var(--inf)',Juvenil:'var(--juv)',Adulto:'var(--adu)','Adulto Mayor':'var(--adum)'};
   const container=document.getElementById('alumnos-list');
   if(vistaAlumnosAgrupada){
     let html=`<div style="display:grid;grid-template-columns:1fr;gap:16px">`;
-    CATS.forEach(c=>{
+    catsEnUso(lista).forEach(c=>{
       const grupo=lista.filter(a=>a.categoria===c);
       if(!grupo.length) return;
       html+=`<div class="table-card">
-        <div class="table-card-header" style="border-left:3px solid ${catColors[c]}"><h3>${c} <span style="color:var(--muted);font-weight:400">(${grupo.length})</span></h3></div>
+        <div class="table-card-header" style="border-left:3px solid ${catColor(c)}"><h3>${esc(catNombre(c))} <span style="color:var(--muted);font-weight:400">(${grupo.length})</span></h3></div>
         ${tablaAlumnas(grupo,mk)}
       </div>`;
     });
@@ -245,6 +243,7 @@ function abrirModalAlumna(id=null){
     const a=DB.alumnos.find(x=>String(x.id)===String(id))
           ||(DB.alumnosRetirados||[]).find(x=>String(x.id)===String(id));
     if(!a)return;
+    document.getElementById('a-categoria').innerHTML=catOptions(a.categoria);
     campos.forEach(c=>{ const el=document.getElementById('a-'+c); if(el) el.value=a[c]||''; });
     document.getElementById('a-familiar').checked=!!a.familiar;
     const prev=document.getElementById('foto-preview');
@@ -253,7 +252,8 @@ function abrirModalAlumna(id=null){
     calcEdad(); calcAntiguedad();
   } else {
     campos.forEach(c=>{ const el=document.getElementById('a-'+c); if(el) el.value=''; });
-    document.getElementById('a-categoria').value='Adulto';
+    document.getElementById('a-categoria').innerHTML=catOptions('');
+    document.getElementById('a-categoria').value=CATS[0];
     document.getElementById('a-genero').value='F';
     document.getElementById('a-fechaIngreso').value=dateStr(getHoyReal());
     document.getElementById('a-familiar').checked=false;
