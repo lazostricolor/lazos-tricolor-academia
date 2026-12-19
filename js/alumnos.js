@@ -247,7 +247,7 @@ function abrirModalAlumna(id=null){
           ||(DB.alumnosRetirados||[]).find(x=>String(x.id)===String(id));
     if(!a)return;
     document.getElementById('a-categoria').innerHTML=catOptions(a.categoria);
-    document.getElementById('a-ficha-extra').innerHTML=htmlFichaExtra(a);
+    document.getElementById('a-ficha-extra').innerHTML=htmlFichaEditable(a);
     campos.forEach(c=>{ const el=document.getElementById('a-'+c); if(el) el.value=a[c]||''; });
     document.getElementById('a-familiar').checked=!!a.familiar;
     const prev=document.getElementById('foto-preview');
@@ -258,7 +258,7 @@ function abrirModalAlumna(id=null){
     campos.forEach(c=>{ const el=document.getElementById('a-'+c); if(el) el.value=''; });
     document.getElementById('a-categoria').innerHTML=catOptions('');
     document.getElementById('a-categoria').value=CATS[0];
-    document.getElementById('a-ficha-extra').innerHTML='';
+    document.getElementById('a-ficha-extra').innerHTML=htmlFichaEditable({});
     document.getElementById('a-genero').value='F';
     document.getElementById('a-fechaIngreso').value=dateStr(getHoyReal());
     document.getElementById('a-familiar').checked=false;
@@ -300,6 +300,7 @@ async function guardarAlumna(){
     familiar:document.getElementById('a-familiar').checked,
     foto:fotoTemp||null
   };
+  Object.assign(datos, leerFichaEditable());   // salud, bienestar, otros y encuesta (reinscripcion.js)
   if(editAlumnaId){
     const idx=DB.alumnos.findIndex(x=>String(x.id)===String(editAlumnaId));
     if(idx>=0){

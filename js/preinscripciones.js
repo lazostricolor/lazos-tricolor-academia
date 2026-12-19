@@ -358,7 +358,7 @@ function convertirAAlumna(idx) {
                     motivo:extra.motivo, comentarios:extra.comentarios,
                     fichaActualizada: p.fecha_envio || dateStr(getHoyReal()) };
   Object.keys(_preinscExtra).forEach(k=>{ if(_preinscExtra[k]==null) delete _preinscExtra[k]; });
-  document.getElementById('a-ficha-extra').innerHTML = htmlFichaExtra(_preinscExtra).replace(/<button[\s\S]*?<\/button>/,'');
+  document.getElementById('a-ficha-extra').innerHTML = htmlFichaEditable(_preinscExtra);
   document.getElementById('a-fechaIngreso').value = dateStr(getHoyReal());
   document.getElementById('a-familiar').checked = false;
   document.getElementById('foto-preview').innerHTML = '👤';

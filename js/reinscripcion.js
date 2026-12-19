@@ -216,3 +216,73 @@ function htmlFichaExtra(a){
     ${cuerpo || '<div style="font-size:12px;color:var(--muted)">Aún sin información de salud ni encuesta.</div>'}
   </div>`;
 }
+
+// ── Ficha del panel: salud, bienestar, otros y encuesta EDITABLES (mismas preguntas
+//    que el formulario de inscripción) + estado de la ficha y autorizaciones ──
+function htmlFichaEditable(a){
+  a = a || {};
+  const s = a.salud || {}, en = a.encuesta || {}, au = a.autorizaciones;
+  const H = 'font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:14px';
+  const SEC = 'margin-bottom:20px;padding-bottom:20px;border-bottom:1px solid var(--border)';
+  const opciones = (lista, v) => ['', ...lista].map(o => `<option value="${esc(o)}"${o === (v || '') ? ' selected' : ''}>${o || '—'}</option>`).join('');
+  const campo = ([k, txt, tipo], v, full) => {
+    let ctl;
+    if (tipo === 'sn') ctl = `<select id="af-${k}">${opciones(['Sí', 'No'], v)}</select>`;
+    else if (tipo === 'regimen') ctl = `<select id="af-${k}">${opciones(['Contributivo', 'Subsidiado', 'Especial'], v)}</select>`;
+    else if (tipo === 'sd') ctl = `<select id="af-${k}">${opciones(['Sí', 'No', 'Depende'], v)}</select>`;
+    else if (tipo === 'area') ctl = `<textarea id="af-${k}" rows="2">${esc(v || '')}</textarea>`;
+    else ctl = `<input type="text" id="af-${k}" value="${esc(v || '')}">`;
+    return `<div class="form-group"${full ? ' style="grid-column:1/-1"' : ''}><label>${esc(txt)}</label>${ctl}</div>`;
+  };
+  const salud = FICHA_SALUD.map(c => campo(c, s[c[0]])).join('');
+  const mental = FICHA_SALUD_MENTAL.map(c => campo(c[0] === 'acompanar' ? [c[0], c[1], 'area'] : c, s[c[0]], c[0] === 'acompanar')).join('');
+  const encuesta = FICHA_ENCUESTA.map(([k, t]) => campo([k, t, 'sd'], en[k])).join('')
+    + campo(['condicion', '¿Alguna condición o comentario?', 'area'], en.condicion, true);
+  const enDB = a.id != null && DB.alumnos.some(x => String(x.id) === String(a.id));
+  const estado = a.fichaActualizada
+    ? `✓ Ficha 2027 actualizada por la familia el ${esc(a.fichaActualizada)}`
+    : (a.reinscToken ? `⏳ Enlace enviado el ${esc(a.reinscEnviado || '')}, esperando respuesta` : 'Ficha 2027 sin actualizar por la familia');
+  const auts = au
+    ? `Autorizó el ${esc(au.fecha || '')}: tratamiento de datos ${au.datos ? '✓' : '✗'} · información correcta ${au.veraz ? '✓' : '✗'} · datos de salud ${au.salud ? '✓' : '—'}`
+    : 'Sin autorizaciones firmadas todavía: llegan cuando la familia envía el formulario.';
+  return `
+    <div style="${SEC}">
+      <div style="${H}">🩺 Salud <span style="text-transform:none;letter-spacing:0;font-weight:600;color:#7a4fd0">· confidencial</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px">${salud}</div>
+    </div>
+    <div style="${SEC}">
+      <div style="${H}">💜 Bienestar emocional <span style="text-transform:none;letter-spacing:0;font-weight:600;color:#7a4fd0">· confidencial</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px">${mental}</div>
+    </div>
+    <div style="${SEC}">
+      <div style="${H}">📝 Otros</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        ${campo(['motivo', '¿Por qué quiere estudiar danza con nosotros?', 'area'], a.motivo)}
+        ${campo(['comentarios', 'Comentarios', 'area'], a.comentarios)}
+      </div>
+    </div>
+    <div style="${SEC}">
+      <div style="${H}">🚌 Encuesta para los papás · ¿Dejaría participar a su hijo(a) en…?</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px">${encuesta}</div>
+    </div>
+    <div style="${SEC}">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+        <div style="${H};margin:0">✍️ Ficha 2027 y autorizaciones</div>
+        ${enDB ? `<button type="button" class="btn btn-wa btn-sm" onclick="${a.fichaActualizada ? 'nuevoEnlaceReinsc' : 'enviarReinscripcion'}(${a.id})">📲 ${a.fichaActualizada ? 'Pedir corrección' : (a.reinscToken ? 'Reenviar enlace' : 'Enviar enlace')}</button>` : ''}
+      </div>
+      <div style="font-size:12px;color:var(--text2);line-height:1.7">${estado}<br>${auts}</div>
+    </div>`;
+}
+
+// Lee lo editable de la ficha para guardarAlumna(). Un grupo vacío queda en null.
+function leerFichaEditable(){
+  const v = k => { const el = document.getElementById('af-' + k); return el ? el.value.trim() : ''; };
+  if (!document.getElementById('af-eps')) return {};
+  const mapa = claves => { const o = {}; claves.forEach(k => { if (v(k)) o[k] = v(k); }); return Object.keys(o).length ? o : null; };
+  return {
+    salud: mapa(FICHA_SALUD.concat(FICHA_SALUD_MENTAL).map(c => c[0])),
+    encuesta: mapa(FICHA_ENCUESTA.map(c => c[0]).concat(['condicion'])),
+    motivo: v('motivo'),
+    comentarios: v('comentarios')
+  };
+}
