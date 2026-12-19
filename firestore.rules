@@ -47,7 +47,37 @@ service cloud.firestore {
         && textoCorto(request.resource.data, 'barrio')
         && textoCorto(request.resource.data, 'conocio')
         && textoCorto(request.resource.data, 'experiencia')
-        && textoCorto(request.resource.data, 'categoria');
+        && textoCorto(request.resource.data, 'categoria')
+        && textoCorto(request.resource.data, 'parentesco')
+        && textoCorto(request.resource.data, 'emergencia_nombre')
+        && textoCorto(request.resource.data, 'emergencia_telefono')
+        && textoCorto(request.resource.data, 'motivo')
+        && textoCorto(request.resource.data, 'comentarios')
+        // Ficha 2027 (inscripcion.html): salud, encuesta y autorizaciones van agrupadas
+        && mapaCorto(request.resource.data, 'salud', 15)
+        && mapaCorto(request.resource.data, 'encuesta', 10)
+        && mapaCorto(request.resource.data, 'autorizaciones', 5);
+    }
+    function mapaCorto(d, k, n) {
+      return !(k in d) || (d[k] is map && d[k].size() <= n);
+    }
+
+    // ── Reinscripción 2027 (inscripcion.html#r=TOKEN) ──
+    // El panel crea un documento por alumna con un id largo imposible de adivinar
+    // y su ficha precargada (sin datos de salud). La familia puede abrir SOLO ese
+    // documento mientras esté pendiente y responder UNA vez; después el enlace
+    // deja de abrir. Nadie puede listar. El panel aplica la respuesta y lo borra.
+    match /reinscripciones/{token} {
+      allow get: if token.size() >= 20 && resource.data.estado == 'pendiente';
+      allow update: if token.size() >= 20
+        && resource.data.estado == 'pendiente'
+        && request.resource.data.estado == 'enviada'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'respuesta', 'enviadoEn'])
+        && request.resource.data.respuesta is map
+        && request.resource.data.respuesta.size() <= 30
+        && request.resource.data.respuesta.nombre_estudiante is string
+        && request.resource.data.respuesta.nombre_estudiante.size() <= 80
+        && request.resource.data.enviadoEn is int;
     }
 
     // ── Encuesta (encuesta.html) ──

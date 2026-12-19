@@ -174,6 +174,7 @@ function tablaAlumnas(lista,mk,soloLectura){
         <td>
           <div style="display:flex;gap:4px">
             ${soloLectura?'':`<button class="btn btn-ghost btn-sm btn-icon" title="Editar" onclick="abrirModalAlumna(${a.id})">✏️</button>`}
+            ${soloLectura?'':a.fichaActualizada?`<span class="btn btn-ghost btn-sm btn-icon" title="Ficha 2027 actualizada el ${esc(a.fichaActualizada)}" style="cursor:default;color:var(--success)">📋</span>`:`<button class="btn btn-wa btn-sm btn-icon" title="${a.reinscToken?'Reenviar':'Enviar'} enlace de reinscripción por WhatsApp" onclick="enviarReinscripcion(${a.id})">${a.reinscToken?'⏳':'📲'}</button>`}
             <button class="btn btn-ghost btn-sm btn-icon" title="Historial pagos" onclick="verHistorialPagos(${a.id})">💰</button>
             ${soloLectura?'':`<button class="btn btn-danger btn-sm btn-icon" title="Retirar" onclick="retirarAlumna(${a.id})">🚪</button>`}
           </div>
@@ -233,17 +234,20 @@ function cargarFoto(input){
   };
   img.src=url;
 }
+let _preinscExtra=null;   // datos extra de una preinscripción mientras se convierte en alumna
 function abrirModalAlumna(id=null){
   editAlumnaId=id;
   fotoTemp=null;
   document.getElementById('modal-alumna-title').textContent=id?'Editar Alumna':'Nueva Alumna';
-  const campos=['nombre','nacimiento','categoria','genero','fechaIngreso','direccion','barrio','pantalon','camiseta','calzado','peso','estatura','experiencia','repNombre','correo','telefono','conocio'];
+  const campos=['nombre','nacimiento','categoria','genero','fechaIngreso','direccion','barrio','pantalon','camiseta','calzado','peso','estatura','experiencia','repNombre','parentesco','correo','telefono','conocio','emergenciaNombre','emergenciaTel'];
+  _preinscExtra=null;
   if(id){
     // También permite abrir la ficha de una alumna del archivo (antes no hacía nada)
     const a=DB.alumnos.find(x=>String(x.id)===String(id))
           ||(DB.alumnosRetirados||[]).find(x=>String(x.id)===String(id));
     if(!a)return;
     document.getElementById('a-categoria').innerHTML=catOptions(a.categoria);
+    document.getElementById('a-ficha-extra').innerHTML=htmlFichaExtra(a);
     campos.forEach(c=>{ const el=document.getElementById('a-'+c); if(el) el.value=a[c]||''; });
     document.getElementById('a-familiar').checked=!!a.familiar;
     const prev=document.getElementById('foto-preview');
@@ -254,6 +258,7 @@ function abrirModalAlumna(id=null){
     campos.forEach(c=>{ const el=document.getElementById('a-'+c); if(el) el.value=''; });
     document.getElementById('a-categoria').innerHTML=catOptions('');
     document.getElementById('a-categoria').value=CATS[0];
+    document.getElementById('a-ficha-extra').innerHTML='';
     document.getElementById('a-genero').value='F';
     document.getElementById('a-fechaIngreso').value=dateStr(getHoyReal());
     document.getElementById('a-familiar').checked=false;
@@ -286,6 +291,9 @@ async function guardarAlumna(){
     estatura:document.getElementById('a-estatura').value,
     experiencia:document.getElementById('a-experiencia').value,
     repNombre:document.getElementById('a-repNombre').value,
+    parentesco:document.getElementById('a-parentesco').value,
+    emergenciaNombre:document.getElementById('a-emergenciaNombre').value,
+    emergenciaTel:document.getElementById('a-emergenciaTel').value,
     correo:document.getElementById('a-correo').value,
     telefono:document.getElementById('a-telefono').value,
     conocio:document.getElementById('a-conocio').value,
@@ -305,7 +313,10 @@ async function guardarAlumna(){
       }
     }
   } else {
-    const nuevo={id:DB.nextId++,...datos,_editTs:Date.now()};
+    // Si viene de una preinscripción, se guarda también lo que no está en el formulario
+    // del panel (salud, encuesta, autorizaciones, motivo, comentarios)
+    const nuevo={id:DB.nextId++,...(_preinscExtra||{}),...datos,_editTs:Date.now()};
+    _preinscExtra=null;
     DB.alumnos.push(nuevo);
   }
   tsSeccion('alumnos');

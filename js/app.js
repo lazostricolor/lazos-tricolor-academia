@@ -30,6 +30,8 @@ async function init(){
     if(fbOk){
       repararFechasIngreso();
       renderDashboard();
+      // Fichas que las familias enviaron por el enlace de reinscripción
+      setTimeout(()=>sincronizarReinscripciones(true), 1500);
     }
 
     // 5. Si había guardados pendientes de sesión anterior, reintentarlos

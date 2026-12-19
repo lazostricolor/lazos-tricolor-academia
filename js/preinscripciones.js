@@ -38,6 +38,13 @@ async function cargarPreinscripciones() {
         calzado:         get('calzado'),
         peso:            get('peso'),
         estatura:        get('estatura'),
+        genero:          get('genero'),
+        parentesco:      get('parentesco'),
+        emergencia_nombre:   get('emergencia_nombre'),
+        emergencia_telefono: get('emergencia_telefono'),
+        motivo:          get('motivo'),
+        comentarios:     get('comentarios'),
+        _raw:            fsDoc(f),   // ficha completa (incluye salud, encuesta y autorizaciones)
         fecha_envio:     get('fecha_envio'),
         estado:          get('estado') || 'pendiente',
         timestamp:       get('timestamp')
@@ -211,7 +218,9 @@ function verDetallePreinsc(idx) {
         ['Correo', p.correo||'—'],
         ['Dirección', p.direccion||'—'],
         ['Barrio', p.barrio||'—'],
-        ['Acudiente', p.acudiente||'—'],
+        ['Acudiente', (p.acudiente||'—')+(p.parentesco?' ('+p.parentesco+')':'')],
+        ['Género', p.genero==='F'?'Femenino':p.genero==='M'?'Masculino':'—'],
+        ['Emergencia', p.emergencia_nombre?(p.emergencia_nombre+' · '+p.emergencia_telefono):'—'],
         ['Cómo nos conoció', p.conocio||'—'],
         ['Pantalón', p.pantalon||'—'],
         ['Camiseta', p.camiseta||'—'],
@@ -226,6 +235,7 @@ function verDetallePreinsc(idx) {
         </div>
       `).join('')}
     </div>
+    ${htmlFichaExtra(fichaDesdeRespuesta(p._raw)).replace(/<button[\s\S]*?<\/button>/,'')}
         <div style="margin-top:14px;display:flex;gap:8px">
       <a href="https://wa.me/57${p.telefono.replace(/\D/g,'')}" target="_blank" class="btn btn-wa btn-sm">📲 WhatsApp</a>
       ${p.correo?`<a href="mailto:${esc(p.correo)}" class="btn btn-ghost btn-sm">✉️ Email</a>`:''}
@@ -262,8 +272,8 @@ function actualizarAlumnaExistente(idx) {
     </div>
     <div style="background:var(--card2);border-radius:8px;padding:12px;font-size:12px;color:var(--text2);margin-bottom:16px">
       <strong style="color:var(--text)">Campos que se actualizarán:</strong><br>
-      Fecha de nacimiento, Categoría, Teléfono, Correo, Dirección, Barrio,
-      Representante, Cómo nos conoció, Tallas (pantalón, camiseta, calzado, peso, estatura), Experiencia
+      Todos los datos que llegaron en la ficha (contacto, acudiente, emergencia, tallas, salud, encuesta y autorizaciones).
+      No se tocan la categoría, la foto, los pagos ni las asistencias.
     </div>
     <div style="display:flex;gap:10px;justify-content:flex-end">
       <button class="btn btn-ghost" onclick="cerrarModal('modal-hist-pagos')">Cancelar</button>
@@ -286,8 +296,9 @@ function confirmarActualizarAlumna(preinscId, preinscIdx) {
   if(!confirm('¿Actualizar los datos de '+alumna.nombre+' con la información de la preinscripción?')) return;
 
   // Actualizar solo campos que llegaron en la preinscripción (no sobreescribir foto ni id ni pagos)
+  const cambios = fichaDesdeRespuesta(p._raw); delete cambios.nombre;
+  Object.assign(alumna, cambios, { _editTs: Date.now() });
   if(p.fecha_nacimiento) alumna.nacimiento = p.fecha_nacimiento;
-  if(p.categoria && CATS.includes(p.categoria)) alumna.categoria = p.categoria;
   if(p.telefono)   alumna.telefono   = p.telefono;
   if(p.correo)     alumna.correo     = p.correo;
   if(p.direccion)  alumna.direccion  = p.direccion;
@@ -338,6 +349,16 @@ function convertirAAlumna(idx) {
   document.getElementById('a-estatura').value   = p.estatura||'';
   document.getElementById('a-experiencia').value= p.experiencia==='Sí'?'Sí':'No';
   document.getElementById('a-repNombre').value  = p.acudiente;
+  document.getElementById('a-parentesco').value = p.parentesco||'';
+  document.getElementById('a-emergenciaNombre').value = p.emergencia_nombre||'';
+  document.getElementById('a-emergenciaTel').value    = p.emergencia_telefono||'';
+  if(p.genero==='F'||p.genero==='M') document.getElementById('a-genero').value = p.genero;
+  const extra = fichaDesdeRespuesta(p._raw);
+  _preinscExtra = { salud:extra.salud, encuesta:extra.encuesta, autorizaciones:extra.autorizaciones,
+                    motivo:extra.motivo, comentarios:extra.comentarios,
+                    fichaActualizada: p.fecha_envio || dateStr(getHoyReal()) };
+  Object.keys(_preinscExtra).forEach(k=>{ if(_preinscExtra[k]==null) delete _preinscExtra[k]; });
+  document.getElementById('a-ficha-extra').innerHTML = htmlFichaExtra(_preinscExtra).replace(/<button[\s\S]*?<\/button>/,'');
   document.getElementById('a-fechaIngreso').value = dateStr(getHoyReal());
   document.getElementById('a-familiar').checked = false;
   document.getElementById('foto-preview').innerHTML = '👤';

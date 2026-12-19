@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inscripción 2027 · Lazos Tricolor</title>
+<meta name="description" content="Ficha de inscripción de la Academia de Danzas Lazos Tricolor en Soacha.">
+<meta name="referrer" content="no-referrer">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --primary:#3a57e8; --primary-lt:#eef0fd; --primary-dk:#2a42c2;
+  --fondo:#f0f2f5; --sup:#ffffff; --sup2:#f7f8fb; --tinta:#232d42; --suave:#6b7489; --linea:#e6e9ef;
+  --sol:#F4B400; --solTinta:#3A2A00; --rojo:#c03221; --verde:#1aa053; --verde-lt:#e8f5ee;
+  --privado:#7a4fd0; --privado-lt:#f3eefc;
+  font-family:'Atkinson Hyperlegible',system-ui,sans-serif; color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root{ --primary:#7d93ff; --primary-lt:#252f63; --primary-dk:#9aabff;
+    --fondo:#0f1324; --sup:#171c33; --sup2:#1d2340; --tinta:#eef1fa; --suave:#a7aec6; --linea:#2a3150;
+    --rojo:#f06272; --verde:#4cc27e; --verde-lt:#173326; --privado:#b69cf2; --privado-lt:#2a2346; color-scheme:dark; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--tinta);font-size:16px;line-height:1.5}
+h1,h2,legend{font-family:'Bricolage Grotesque',system-ui,sans-serif;line-height:1.1}
+h1,h2{margin:0}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--sol);outline-offset:2px}
+[hidden]{display:none!important}
+
+.portada{background:linear-gradient(160deg,#2a42c2 0%,#3a57e8 60%,#5a74f0 100%);color:#fff;padding:22px 18px 84px;text-align:center}
+.portada img{background:#fff;border-radius:14px;padding:6px 12px;height:58px;width:auto}
+.portada h1{font-size:clamp(2.4rem,11vw,3.6rem);font-weight:800;letter-spacing:-.02em;margin-top:18px}
+.portada p{margin:6px auto 0;color:#dfe5ff;max-width:440px}
+
+.tarjeta{background:var(--sup);border-radius:20px;box-shadow:0 10px 40px rgba(35,45,66,.12);width:calc(100% - 24px);max-width:600px;margin:-60px auto 32px;padding:22px 18px;position:relative}
+@media (min-width:600px){ .tarjeta{padding:30px 32px} }
+.intro{color:var(--suave);margin:0 0 6px}
+.cargando{text-align:center;color:var(--suave);padding:30px 0}
+
+fieldset.bloque{border:0;border-top:1px solid var(--linea);margin:22px 0 0;padding:20px 0 0}
+fieldset.bloque:first-of-type{border-top:0;padding-top:4px;margin-top:8px}
+legend{font-size:1.25rem;font-weight:800;padding:0;margin-bottom:4px;display:flex;align-items:center;gap:10px}
+legend .n{width:28px;height:28px;border-radius:50%;background:var(--primary);color:#fff;display:grid;place-items:center;font-size:.9rem;flex:none}
+.opcional{font-family:'Atkinson Hyperlegible',system-ui;font-size:.78rem;font-weight:700;color:var(--suave);background:var(--sup2);border:1px solid var(--linea);border-radius:999px;padding:2px 10px}
+.nota{color:var(--suave);font-size:.9rem;margin:2px 0 14px}
+.privado{background:var(--privado-lt);border-left:4px solid var(--privado);border-radius:10px;padding:12px 14px;font-size:.9rem;margin:6px 0 16px}
+.privado b{color:var(--privado)}
+
+.fila{display:grid;gap:0 12px}
+@media (min-width:520px){ .fila.d2{grid-template-columns:1fr 1fr} .fila.d3{grid-template-columns:1fr 1fr 1fr} }
+.campo{margin-bottom:14px}
+.campo>label,.etiqueta{display:block;font-weight:700;margin-bottom:6px}
+.campo small{display:block;color:var(--suave);font-weight:400;margin-top:4px;font-size:.85rem}
+.req::after{content:' *';color:var(--rojo)}
+input:not([type=radio]):not([type=checkbox]),textarea,select{width:100%;background:var(--sup);border:1.5px solid var(--linea);border-radius:12px;padding:12px 14px;min-height:48px}
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--suave) 50%),linear-gradient(135deg,var(--suave) 50%,transparent 50%);background-position:calc(100% - 20px) 21px,calc(100% - 15px) 21px;background-size:5px 5px;background-repeat:no-repeat;padding-right:36px}
+textarea{min-height:76px;resize:vertical}
+input:focus,textarea:focus,select:focus{border-color:var(--primary);outline:none;box-shadow:0 0 0 3px var(--primary-lt)}
+.invalido{border-color:var(--rojo)!important}
+
+/* Botones de opción (Sí / No / Depende…) */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{position:relative}
+.chip input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.chip span{display:block;border:2px solid var(--linea);border-radius:999px;padding:9px 16px;font-weight:700;cursor:pointer;min-width:58px;text-align:center}
+.chip input:checked + span{border-color:var(--primary);background:var(--primary-lt);color:var(--primary-dk)}
+.chip input:focus-visible + span{outline:3px solid var(--sol);outline-offset:2px}
+.pregunta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;padding:12px 0;border-bottom:1px dashed var(--linea)}
+.pregunta:last-of-type{border-bottom:0}
+.pregunta .etiqueta{margin:0;flex:1 1 220px;font-weight:700}
+.sub{margin:4px 0 6px;padding:12px 14px;background:var(--sup2);border-radius:12px}
+.sub .campo:last-child{margin-bottom:0}
+.edad{color:var(--primary);font-weight:700;font-size:.9rem;margin-top:4px;min-height:1.2em}
+
+.acepto{display:flex;gap:10px;align-items:flex-start;font-size:.92rem;margin:0 0 12px;cursor:pointer}
+.acepto input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--primary)}
+.legal{font-size:.82rem;color:var(--suave);margin:4px 0 16px}
+.enviar{width:100%;border:0;border-radius:999px;background:var(--primary);color:#fff;font-weight:700;font-size:1.05rem;padding:16px;cursor:pointer;margin-top:6px}
+.enviar:hover{background:var(--primary-dk)}
+.enviar:disabled{opacity:.6;cursor:wait}
+.error{color:var(--rojo);font-weight:700;min-height:1.4em;margin:12px 0 0}
+
+.listo,.aviso{text-align:center;padding:10px 0}
+.listo .ok,.aviso .ico{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;font-size:2.2rem;margin:0 auto 14px}
+.listo .ok{background:var(--verde-lt);color:var(--verde)}
+.aviso .ico{background:var(--sup2)}
+.listo p,.aviso p{color:var(--suave)}
+.wa{display:inline-flex;align-items:center;gap:8px;background:#1aa053;color:#fff;text-decoration:none;font-weight:700;border-radius:999px;padding:12px 20px;margin-top:6px}
+.otra{background:none;border:1.5px solid var(--linea);border-radius:999px;padding:10px 18px;font-weight:700;cursor:pointer;margin-top:12px}
+.pie{text-align:center;color:var(--suave);font-size:.82rem;padding:0 16px 28px}
+</style>
+</head>
+<body>
+<header class="portada">
+  <img src="logo.png" alt="Academia de Danzas Lazos Tricolor">
+  <h1 id="titulo">Inscripción 2027</h1>
+  <p id="subtitulo">Ficha de inscripción de la Academia de Danzas Lazos Tricolor. Toma unos 5 minutos.</p>
+</header>
+
+<main class="tarjeta">
+  <p class="cargando" id="cargando" hidden>Cargando la ficha…</p>
+
+  <!-- Enlace de reinscripción usado o inválido -->
+  <section class="aviso" id="aviso" hidden>
+    <div class="ico" aria-hidden="true">🔒</div>
+    <h2>Este enlace ya no está activo</h2>
+    <p>Puede que la ficha ya se haya enviado, o que el enlace esté incompleto. Si necesitas corregir algo, escríbenos y te mandamos uno nuevo.</p>
+    <a class="wa" href="https://wa.me/573170342391?text=Hola%2C%20necesito%20un%20nuevo%20enlace%20para%20la%20ficha%20de%20inscripci%C3%B3n." target="_blank" rel="noopener">💬 Escribir a la academia</a>
+  </section>
+
+  <form id="form" novalidate hidden>
+    <p class="intro" id="intro">Los campos con <span style="color:var(--rojo)">*</span> son obligatorios. La categoría la asigna la academia según la edad y el nivel.</p>
+
+    <fieldset class="bloque">
+      <legend><span class="n">1</span>Estudiante</legend>
+      <div class="campo"><label class="req" for="nombre_estudiante">Nombre completo</label><input id="nombre_estudiante" name="nombre_estudiante" autocomplete="off" maxlength="80" placeholder="Nombres y apellidos"></div>
+      <div class="fila d2">
+        <div class="campo"><label class="req" for="fecha_nacimiento">Fecha de nacimiento</label><input id="fecha_nacimiento" name="fecha_nacimiento" type="date" min="1930-01-01"><div class="edad" id="edad" aria-live="polite"></div></div>
+        <div class="campo"><span class="etiqueta req" id="l-genero">Género</span>
+          <div class="chips" role="radiogroup" aria-labelledby="l-genero">
+            <label class="chip"><input type="radio" name="genero" value="F"><span>Femenino</span></label>
+            <label class="chip"><input type="radio" name="genero" value="M"><span>Masculino</span></label>
+          </div></div>
+      </div>
+      <div class="fila d2">
+        <div class="campo"><span class="etiqueta" id="l-exp">¿Tiene experiencia previa en danza?</span>
+          <div class="chips" role="radiogroup" aria-labelledby="l-exp">
+            <label class="chip"><input type="radio" name="experiencia" value="Sí"><span>Sí</span></label>
+            <label class="chip"><input type="radio" name="experiencia" value="No"><span>No</span></label>
+          </div></div>
+        <div class="campo"><label for="conocio">¿Cómo nos conoció?</label>
+          <select id="conocio" name="conocio">
+            <option value="">Elegir…</option>
+            <option>Redes sociales</option><option>Recomendación de un conocido</option>
+            <option>Una presentación de la academia</option><option>Ya era alumno(a)</option><option>Otro</option>
+          </select></div>
+      </div>
+    </fieldset>
+
+    <fieldset class="bloque">
+      <legend><span class="n">2</span>Acudiente</legend>
+      <p class="nota">Si el estudiante es mayor de edad, escribe sus propios datos.</p>
+      <div class="fila d2">
+        <div class="campo"><label class="req" for="acudiente">Nombre del acudiente</label><input id="acudiente" name="acudiente" autocomplete="name" maxlength="80"></div>
+        <div class="campo"><label class="req" for="parentesco">Parentesco</label>
+          <select id="parentesco" name="parentesco">
+            <option value="">Elegir…</option>
+            <option>Mamá</option><option>Papá</option><option>Abuelo(a)</option><option>Tío(a)</option><option>Hermano(a)</option><option>Otro familiar</option><option>Soy el estudiante (mayor de edad)</option>
+          </select></div>
+      </div>
+      <div class="fila d2">
+        <div class="campo"><label class="req" for="telefono">Teléfono / WhatsApp</label><input id="telefono" name="telefono" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="300 123 4567"></div>
+        <div class="campo"><label for="correo">Correo electrónico</label><input id="correo" name="correo" type="email" autocomplete="email" maxlength="100"></div>
+      </div>
+      <div class="fila d2">
+        <div class="campo"><label class="req" for="direccion">Dirección</label><input id="direccion" name="direccion" autocomplete="street-address" maxlength="120"></div>
+        <div class="campo"><label class="req" for="barrio">Barrio y municipio</label><input id="barrio" name="barrio" maxlength="80" placeholder="Ej: San Mateo, Soacha"></div>
+      </div>
+    </fieldset>
+
+    <fieldset class="bloque">
+      <legend><span class="n">3</span>Contacto de emergencia</legend>
+      <p class="nota">Otra persona a quien llamar si no logramos comunicarnos con el acudiente.</p>
+      <div class="fila d2">
+        <div class="campo"><label class="req" for="emergencia_nombre">Nombre</label><input id="emergencia_nombre" name="emergencia_nombre" maxlength="80"></div>
+        <div class="campo"><label class="req" for="emergencia_telefono">Teléfono</label><input id="emergencia_telefono" name="emergencia_telefono" type="tel" inputmode="tel" maxlength="20"></div>
+      </div>
+    </fieldset>
+
+    <fieldset class="bloque">
+      <legend><span class="n">4</span>Tallas y medidas</legend>
+      <p class="nota">Para vestuario y sudaderas.</p>
+      <div class="fila d3">
+        <div class="campo"><label class="req" for="pantalon">Pantalón</label><select id="pantalon" name="pantalon" data-tallas></select></div>
+        <div class="campo"><label class="req" for="camiseta">Camiseta</label><select id="camiseta" name="camiseta" data-tallas></select></div>
+        <div class="campo"><label class="req" for="calzado">Calzado</label><input id="calzado" name="calzado" type="number" inputmode="numeric" min="18" max="48" placeholder="36"></div>
+      </div>
+      <div class="fila d2">
+        <div class="campo"><label class="req" for="estatura">Estatura (cm)</label><input id="estatura" name="estatura" type="number" inputmode="numeric" min="60" max="220" placeholder="150"></div>
+        <div class="campo"><label for="peso">Peso (kg)</label><input id="peso" name="peso" type="number" inputmode="decimal" min="8" max="200" placeholder="45"></div>
+      </div>
+    </fieldset>
+
+    <fieldset class="bloque">
+      <legend><span class="n">5</span>Salud <span class="opcional">Opcional</span></legend>
+      <div class="privado"><b>Confidencial.</b> Solo la ve la dirección de la academia y se usa para actuar bien en caso de una emergencia.</div>
+      <div class="pregunta"><span class="etiqueta" id="l-eps">¿Tiene EPS?</span>
+        <div class="chips" role="radiogroup" aria-labelledby="l-eps"><label class="chip"><input type="radio" name="eps" value="Sí"><span>Sí</span></label><label class="chip"><input type="radio" name="eps" value="No"><span>No</span></label></div></div>
+      <div class="sub" data-si="eps" hidden>
+        <div class="campo"><label for="eps_cual">¿Cuál EPS?</label><input id="eps_cual" name="eps_cual" maxlength="60" placeholder="Ej: Sanitas, Famisanar…"></div>
+        <div class="campo"><span class="etiqueta" id="l-reg">Régimen</span>
+          <div class="chips" role="radiogroup" aria-labelledby="l-reg">
+            <label class="chip"><input type="radio" name="regimen" value="Contributivo"><span>Contributivo</span></label>
+            <label class="chip"><input type="radio" name="regimen" value="Subsidiado"><span>Subsidiado</span></label>
+            <label class="chip"><input type="radio" name="regimen" value="Especial"><span>Especial</span></label>
+          </div></div>
+      </div>
+      <div class="pregunta"><span class="etiqueta" id="l-ale">¿Es alérgico(a) a algún medicamento?</span>
+        <div class="chips" role="radiogroup" aria-labelledby="l-ale"><label class="chip"><input type="radio" name="alergia" value="Sí"><span>Sí</span></label><label class="chip"><input type="radio" name="alergia" value="No"><span>No</span></label></div></div>
+      <div class="sub" data-si="alergia" hidden><div class="campo"><label for="alergia_cual">¿A cuál?</label><input id="alergia_cual" name="alergia_cual" maxlength="150"></div></div>
+      <div class="pregunta"><span class="etiqueta" id="l-fra">¿Ha sufrido alguna fractura?</span>
+        <div class="chips" role="radiogroup" aria-labelledby="l-fra"><label class="chip"><input type="radio" name="fractura" value="Sí"><span>Sí</span></label><label class="chip"><input type="radio" name="fractura" value="No"><span>No</span></label></div></div>
+      <div class="sub" data-si="fractura" hidden><div class="campo"><label for="fractura_cual">¿Cuál y hace cuánto?</label><input id="fractura_cual" name="fractura_cual" maxlength="150"></div></div>
+      <div class="pregunta"><span class="etiqueta" id="l-ope">¿Ha sido operado(a) de algo?</span>
+        <div class="chips" role="radiogroup" aria-labelledby="l-ope"><label class="chip"><input type="radio" name="operado" value="Sí"><span>Sí</span></label><label class="chip"><input type="radio" name="operado" value="No"><span>No</span></label></div></div>
+      <div class="sub" data-si="operado" hidden><div class="campo"><label for="operado_cual">¿De qué?</label><input id="operado_cual" name="operado_cual" maxlength="150"></div></div>
+    </fieldset>
+
+    <fieldset class="bloque">
+      <legend><span class="n">6</span>Bienestar emocional <span class="opcional">Opcional</span></legend>
+      <div class="privado">La formación en danza exige disciplina, correcciones constantes y momentos de presión en ensayos y presentaciones. Esta información nos ayuda a conocer mejor a cada estudiante para acompañarlo de la forma adecuada. <b>Es confidencial, solo la ve la dirección de la academia y no es motivo para negar el cupo.</b></div>
+      <div class="pregunta"><span class="etiqueta" id="l-med">¿Toma o ha tomado algún medicamento en el último año?</span>
+        <div class="chips" role="radiogroup" aria-labelledby="l-med"><label class="chip"><input type="radio" name="medicamento" value="Sí"><span>Sí</span></label><label class="chip"><input type="radio" name="medicamento" value="No"><span>No</span></label></div></div>
+      <div class="sub" data-si="medicamento" hidden><div class="campo"><label for="medicamento_cual">¿Cuál?</label><input id="medicamento_cual" name="medicamento_cual" maxlength="150"></div></div>
+      <div class="pregunta"><span class="etiqueta" id="l-psi">¿Ha asistido en el último año a psicólogo o psiquiatra?</span>
+        <div class="chips" role="radiogroup" aria-labelledby="l-psi"><label class="chip"><input type="radio" name="psicologo" value="Sí"><span>Sí</span></label><label class="chip"><input type="radio" name="psicologo" value="No"><span>No</span></label></div></div>
+      <div class="campo" style="margin-top:12px"><label for="acompanar">¿Hay algo que debamos saber para acompañarlo(a) mejor?</label><textarea id="acompanar" name="acompanar" maxlength="300"></textarea></div>
+    </fieldset>
+
+    <fieldset class="bloque">
+      <legend><span class="n">7</span>Otros <span class="opcional">Opcional</span></legend>
+      <div class="campo"><label for="motivo">¿Por qué quiere estudiar danza con nosotros?</label><textarea id="motivo" name="motivo" maxlength="300"></textarea></div>
+      <div class="campo"><label for="comentarios">Comentarios</label><textarea id="comentarios" name="comentarios" maxlength="300"></textarea></div>
+    </fieldset>
+
+    <fieldset class="bloque">
+      <legend><span class="n">8</span>Encuesta para los papás <span class="opcional">Opcional</span></legend>
+      <p class="nota">¿Dejaría participar a su hijo(a) en…? Esta respuesta nos ayuda a planear; <b>no reemplaza el permiso firmado</b> que se pide para cada viaje o evento.</p>
+      <div id="encuesta"></div>
+      <div class="campo" style="margin-top:12px"><label for="condicion">¿Alguna condición o comentario?</label><textarea id="condicion" name="condicion" maxlength="300"></textarea></div>
+    </fieldset>
+
+    <fieldset class="bloque">
+      <legend><span class="n">9</span>Autorización</legend>
+      <label class="acepto"><input type="checkbox" id="aut_datos"><span><b class="req">Autorizo el tratamiento de los datos</b> del estudiante y del acudiente a la Academia de Danzas Lazos Tricolor, solo para la gestión académica, el contacto con la familia y la organización de clases y eventos.</span></label>
+      <label class="acepto"><input type="checkbox" id="aut_veraz"><span><b class="req">Declaro que la información es correcta</b> y que avisaré a la academia si algo cambia.</span></label>
+      <label class="acepto"><input type="checkbox" id="aut_salud"><span><b>Autorizo el uso de la información de salud y bienestar</b> que compartí, solo para cuidar al estudiante. <small style="display:inline;color:var(--suave)">(Necesaria si respondiste las secciones 5 o 6.)</small></span></label>
+      <p class="legal">La información de salud es un dato sensible (Ley 1581 de 2012): es opcional, solo la consulta la dirección de la academia y puede pedir que se corrija o se borre cuando quiera. Si el estudiante es menor de edad, estas autorizaciones las da su acudiente.</p>
+    </fieldset>
+
+    <p class="error" id="error" role="alert"></p>
+    <button class="enviar" id="btnEnviar" type="submit">Enviar ficha</button>
+  </form>
+
+  <section class="listo" id="listo" hidden aria-live="polite">
+    <div class="ok" aria-hidden="true">✓</div>
+    <h2 id="listoTitulo">¡Listo!</h2>
+    <p id="listoTexto">Recibimos la ficha. La academia la revisa y les confirma la categoría y el horario.</p>
+    <a class="wa" id="btnWa" href="#" target="_blank" rel="noopener">💬 Avisar a la academia</a><br>
+    <button class="otra" id="btnOtra" type="button">Inscribir a otro estudiante</button>
+  </section>
+</main>
+<p class="pie">Academia de Danzas Lazos Tricolor · Soacha, Cundinamarca</p>
+
+<script src="js/ficha.js"></script>
+<script>
+(function(){
+  var BASE = 'https://firestore.googleapis.com/v1/projects/lazos-tricolor-academia/databases/(default)/documents/';
+  var KEY = 'AIzaSyCIj32zyCreKyCGJSMo6T5yTDhMeqctpG4';
+  var WA_ACADEMIA = '573170342391';
+  var TALLAS = ['2','4','6','8','10','12','14','16','XS','S','M','L','XL','XXL'];
+  var $ = function(id){ return document.getElementById(id); };
+  var form = $('form');
+
+  // Enlace personal de reinscripción: inscripcion.html#r=TOKEN (en el # para que no viaje a ningún servidor)
+  var token = (location.hash.match(/[#&]r=([A-Za-z0-9_-]{20,64})/) || [])[1] || null;
+
+  // ── Armar listas ──
+  document.querySelectorAll('select[data-tallas]').forEach(function(s){
+    s.innerHTML = '<option value="">Talla…</option>' + TALLAS.map(function(t){ return '<option>' + t + '</option>'; }).join('');
+  });
+  $('fecha_nacimiento').max = new Date().toISOString().slice(0, 10);
+  $('encuesta').innerHTML = FICHA_ENCUESTA.map(function(p){
+    var id = 'l-enc-' + p[0];
+    return '<div class="pregunta"><span class="etiqueta" id="' + id + '">' + p[1] + '</span><div class="chips" role="radiogroup" aria-labelledby="' + id + '">'
+      + ['Sí', 'No', 'Depende'].map(function(v){ return '<label class="chip"><input type="radio" name="enc_' + p[0] + '" value="' + v + '"><span>' + v + '</span></label>'; }).join('')
+      + '</div></div>';
+  }).join('');
+
+  // ── Leer / escribir campos por nombre ──
+  function val(nombre){
+    var radios = form.querySelectorAll('input[type=radio][name="' + nombre + '"]');
+    if (radios.length){ var r = form.querySelector('input[type=radio][name="' + nombre + '"]:checked'); return r ? r.value : ''; }
+    var el = form.querySelector('[name="' + nombre + '"]');
+    return el ? String(el.value || '').trim().replace(/\s+/g, ' ') : '';
+  }
+  function poner(nombre, v){
+    if (v == null || v === '') return;
+    v = String(v);
+    var radios = form.querySelectorAll('input[type=radio][name="' + nombre + '"]');
+    if (radios.length){ radios.forEach(function(r){ r.checked = (r.value === v); }); return; }
+    var el = form.querySelector('[name="' + nombre + '"]');
+    if (!el) return;
+    if (el.tagName === 'SELECT' && !Array.prototype.some.call(el.options, function(o){ return o.value === v; })){
+      var o = document.createElement('option'); o.textContent = v; el.appendChild(o);
+    }
+    el.value = v;
+  }
+
+  // ── Preguntas Sí → ¿cuál? ──
+  function actualizarSubs(){
+    document.querySelectorAll('[data-si]').forEach(function(box){ box.hidden = val(box.getAttribute('data-si')) !== 'Sí'; });
+  }
+  form.addEventListener('change', actualizarSubs);
+
+  // ── Edad calculada ──
+  function mostrarEdad(){
+    var v = $('fecha_nacimiento').value, out = '';
+    if (v){
+      var n = new Date(v + 'T12:00:00'), h = new Date();
+      var e = h.getFullYear() - n.getFullYear();
+      if (h.getMonth() < n.getMonth() || (h.getMonth() === n.getMonth() && h.getDate() < n.getDate())) e--;
+      if (e >= 0 && e < 110) out = e + (e === 1 ? ' año' : ' años');
+    }
+    $('edad').textContent = out;
+  }
+  $('fecha_nacimiento').addEventListener('change', mostrarEdad);
+
+  function error(msg, campo){
+    $('error').textContent = msg;
+    document.querySelectorAll('.invalido').forEach(function(x){ x.classList.remove('invalido'); });
+    if (campo){
+      var el = $(campo) || form.querySelector('[name="' + campo + '"]');
+      if (el){ if (el.type !== 'radio' && el.type !== 'checkbox') el.classList.add('invalido'); el.focus(); el.scrollIntoView({ block: 'center' }); }
+    }
+  }
+  function hoy(){ var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+
+  // ── Armar la respuesta (mismos nombres que js/ficha.js) ──
+  function armarRespuesta(){
+    var r = {};
+    FICHA_CAMPOS.forEach(function(c){ var v = val(c[0]); if (v) r[c[0]] = v.slice(0, c[0] === 'nombre_estudiante' ? 80 : 300); });
+    var salud = {};
+    FICHA_SALUD.concat(FICHA_SALUD_MENTAL).forEach(function(c){ var v = val(c[0]); if (v) salud[c[0]] = v.slice(0, 300); });
+    // Si respondió "No", no se guarda el "¿cuál?"
+    ['eps', 'alergia', 'fractura', 'operado', 'medicamento'].forEach(function(k){ if (salud[k] !== 'Sí'){ delete salud[k + '_cual']; if (k === 'eps') delete salud.regimen; } });
+    var enc = {};
+    FICHA_ENCUESTA.forEach(function(c){ var v = val('enc_' + c[0]); if (v) enc[c[0]] = v; });
+    if (val('condicion')) enc.condicion = val('condicion').slice(0, 300);
+    if (Object.keys(salud).length) r.salud = salud;
+    if (Object.keys(enc).length) r.encuesta = enc;
+    r.autorizaciones = { datos: $('aut_datos').checked, veraz: $('aut_veraz').checked, salud: $('aut_salud').checked && !!r.salud, fecha: hoy() };
+    return r;
+  }
+
+  function validar(r){
+    var dig = function(x){ return String(x || '').replace(/\D/g, ''); };
+    if (!r.nombre_estudiante || r.nombre_estudiante.length < 3 || r.nombre_estudiante.indexOf(' ') < 0) return error('Escribe el nombre completo del estudiante (nombre y apellido).', 'nombre_estudiante');
+    if (!r.fecha_nacimiento) return error('Falta la fecha de nacimiento.', 'fecha_nacimiento');
+    if (!r.genero) return error('Elige el género del estudiante.', 'genero');
+    if (!r.acudiente || r.acudiente.length < 3) return error('Escribe el nombre del acudiente.', 'acudiente');
+    if (!r.parentesco) return error('Elige el parentesco del acudiente.', 'parentesco');
+    if (dig(r.telefono).length < 7 || dig(r.telefono).length > 15) return error('Escribe un teléfono válido.', 'telefono');
+    if (r.correo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.correo)) return error('El correo no es válido.', 'correo');
+    if (!r.direccion) return error('Falta la dirección.', 'direccion');
+    if (!r.barrio) return error('Falta el barrio y municipio.', 'barrio');
+    if (!r.emergencia_nombre) return error('Falta el contacto de emergencia.', 'emergencia_nombre');
+    if (dig(r.emergencia_telefono).length < 7) return error('Escribe el teléfono del contacto de emergencia.', 'emergencia_telefono');
+    if (!r.pantalon) return error('Elige la talla de pantalón.', 'pantalon');
+    if (!r.camiseta) return error('Elige la talla de camiseta.', 'camiseta');
+    if (!r.calzado) return error('Escribe la talla de calzado.', 'calzado');
+    if (!r.estatura) return error('Escribe la estatura en centímetros.', 'estatura');
+    if (!r.autorizaciones.datos) return error('Para enviar la ficha hay que autorizar el tratamiento de los datos.', 'aut_datos');
+    if (!r.autorizaciones.veraz) return error('Confirma que la información es correcta.', 'aut_veraz');
+    if (r.salud && !$('aut_salud').checked) return error('Compartiste información de salud: marca la autorización para usarla, o deja en blanco las secciones 5 y 6.', 'aut_salud');
+    return true;
+  }
+
+  form.addEventListener('submit', async function(e){
+    e.preventDefault();
+    error('');
+    var r = armarRespuesta();
+    if (validar(r) !== true) return;
+
+    var btn = $('btnEnviar'); btn.disabled = true; btn.textContent = 'Enviando…';
+    try {
+      var resp;
+      if (token){
+        // Reinscripción: se responde UNA vez sobre el enlace personal
+        var url = BASE + 'reinscripciones/' + token + '?key=' + KEY
+          + '&updateMask.fieldPaths=estado&updateMask.fieldPaths=respuesta&updateMask.fieldPaths=enviadoEn&currentDocument.exists=true';
+        resp = await fetch(url, { method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ fields: { estado: fsEnc('enviada'), respuesta: fsEnc(r), enviadoEn: fsEnc(Date.now()) } }) });
+        if (resp.status === 403 || resp.status === 404){ mostrarAviso(); return; }
+      } else {
+        // Inscripción nueva: llega a "Preinscripciones" en el panel
+        var doc = Object.assign({}, r, { estado: 'pendiente', fecha_envio: hoy(), timestamp: String(Date.now()), origen: 'inscripcion-2027' });
+        var fields = {}; Object.keys(doc).forEach(function(k){ fields[k] = fsEnc(doc[k]); });
+        resp = await fetch(BASE + 'inscripciones?key=' + KEY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: fields }) });
+      }
+      if (!resp.ok) throw new Error(resp.status);
+      var primer = r.nombre_estudiante.split(' ')[0];
+      $('listoTitulo').textContent = '¡Listo! Ficha de ' + primer + ' enviada';
+      $('listoTexto').textContent = token
+        ? 'La ficha quedó actualizada. Gracias por ayudarnos a tener todo en orden.'
+        : 'Recibimos la ficha. La academia la revisa y les confirma la categoría y el horario.';
+      $('btnWa').href = 'https://wa.me/' + WA_ACADEMIA + '?text=' + encodeURIComponent('Hola, acabo de enviar la ficha de inscripción de ' + r.nombre_estudiante + '.');
+      $('btnOtra').hidden = !!token;
+      form.hidden = true; $('listo').hidden = false;
+      window.scrollTo(0, 0);
+    } catch (err) {
+      error(navigator.onLine ? 'No se pudo enviar. Intenta de nuevo en un momento.' : 'No tienes conexión. Revisa tu internet e intenta de nuevo.');
+    } finally { btn.disabled = false; btn.textContent = 'Enviar ficha'; }
+  });
+
+  $('btnOtra').addEventListener('click', function(){
+    form.reset(); actualizarSubs(); mostrarEdad();
+    $('listo').hidden = true; form.hidden = false; window.scrollTo(0, 0); $('nombre_estudiante').focus();
+  });
+
+  function mostrarAviso(){ $('cargando').hidden = true; form.hidden = true; $('listo').hidden = true; $('aviso').hidden = false; }
+
+  // ── Arranque ──
+  if (!token && /[#&]r=/.test(location.hash)){ mostrarAviso(); return; }   // enlace cortado
+  if (!token){ form.hidden = false; return; }
+  $('cargando').hidden = false;
+  $('titulo').textContent = 'Actualiza la ficha';
+  fetch(BASE + 'reinscripciones/' + token + '?key=' + KEY)
+    .then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function(j){
+      var d = fsDoc(j.fields);
+      if (d.estado !== 'pendiente') return mostrarAviso();
+      var pre = d.prefill || {};
+      Object.keys(pre).forEach(function(k){ poner(k, pre[k]); });
+      actualizarSubs(); mostrarEdad();
+      var nombre = pre.nombre_estudiante || d.nombre || '';
+      $('subtitulo').textContent = 'Revisa los datos de ' + (nombre || 'tu hijo(a)') + ', corrige lo que haya cambiado y completa lo que falte. El enlace es personal y funciona una sola vez.';
+      $('intro').textContent = 'Ya llenamos lo que teníamos en la academia. Los campos con * son obligatorios.';
+      $('cargando').hidden = true; form.hidden = false;
+    })
+    .catch(mostrarAviso);
+})();
+</script>
+</body>
+</html>

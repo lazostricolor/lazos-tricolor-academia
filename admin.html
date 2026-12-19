@@ -110,6 +110,7 @@
             <button onclick="cambiarMes('alumnos',1)">▶</button>
           </div>
           <span id="badge-cumples" style="display:none;background:rgba(255,107,53,.12);color:#c95000;border:1px solid rgba(201,80,0,.2);border-radius:20px;padding:5px 12px;font-size:12px;font-weight:700;align-items:center;gap:5px"></span>
+          <button class="btn btn-ghost btn-sm" onclick="abrirReinscripcion()" title="Enviar a cada familia el enlace para actualizar la ficha">📲 Reinscripción 2027</button>
           <button class="btn btn-primary btn-sm" onclick="abrirModalAlumna()">➕ Nueva Alumna</button>
         </div>
         <div class="filters">
@@ -383,6 +384,19 @@
 </div><!-- /app -->
 
 <!-- MODAL ALUMNA -->
+<div class="modal-overlay" id="modal-reinsc">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>📲 Reinscripción 2027</h3>
+      <button class="modal-close" onclick="cerrarModal('modal-reinsc')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13px;color:var(--text2);margin:0 0 14px">Cada familia recibe por WhatsApp un enlace personal con la ficha ya llena. Lo que envíen se guarda solo en la ficha de la alumna (pagos y asistencias no se tocan) y el enlace deja de servir.</p>
+      <div id="reinsc-body"></div>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="modal-alumna">
   <div class="modal">
     <div class="modal-header">
@@ -452,6 +466,11 @@
             <input type="text" id="a-repNombre">
           </div>
           <div class="form-group">
+            <label>Parentesco</label>
+            <input type="text" id="a-parentesco" list="lista-parentesco" placeholder="Mamá, Papá...">
+            <datalist id="lista-parentesco"><option>Mamá</option><option>Papá</option><option>Abuelo(a)</option><option>Tío(a)</option><option>Hermano(a)</option><option>Otro familiar</option><option>Soy el estudiante (mayor de edad)</option></datalist>
+          </div>
+          <div class="form-group">
             <label>Teléfono / WhatsApp</label>
             <input type="tel" id="a-telefono" placeholder="3001234567">
           </div>
@@ -470,6 +489,14 @@
           <div class="form-group">
             <label>¿Cómo nos conoció?</label>
             <input type="text" id="a-conocio" placeholder="Redes, referido...">
+          </div>
+          <div class="form-group">
+            <label>🚨 Contacto de emergencia</label>
+            <input type="text" id="a-emergenciaNombre" placeholder="Nombre">
+          </div>
+          <div class="form-group">
+            <label>🚨 Teléfono de emergencia</label>
+            <input type="tel" id="a-emergenciaTel">
           </div>
         </div>
       </div>
@@ -500,6 +527,9 @@
           </div>
         </div>
       </div>
+
+      <!-- FICHA LLENADA POR LA FAMILIA (salud, encuesta, autorizaciones) -->
+      <div id="a-ficha-extra"></div>
 
       <!-- DESCUENTO -->
       <div class="check-group">
@@ -1345,7 +1375,9 @@
 <script src="js/recaudos.js"></script>
 <script src="js/rifas.js"></script>
 <script src="js/planificador.js"></script>
+<script src="js/ficha.js"></script>
 <script src="js/preinscripciones.js"></script>
+<script src="js/reinscripcion.js"></script>
 <script src="js/archivo.js"></script>
 <script src="js/vestuario.js"></script>
 <script src="js/config.js"></script>
