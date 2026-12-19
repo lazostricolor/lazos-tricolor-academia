@@ -400,7 +400,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--primary);outline:none
       $('btnWa').href = 'https://wa.me/' + WA_ACADEMIA + '?text=' + encodeURIComponent('Hola, acabo de enviar la ficha de inscripción de ' + r.nombre_estudiante + '.');
       $('btnOtra').hidden = !!token;
       form.hidden = true; $('listo').hidden = false;
-      window.scrollTo(0, 0);
+      arriba();
     } catch (err) {
       error(navigator.onLine ? 'No se pudo enviar. Intenta de nuevo en un momento.' : 'No tienes conexión. Revisa tu internet e intenta de nuevo.');
     } finally { btn.disabled = false; btn.textContent = 'Enviar ficha'; }
@@ -408,8 +408,16 @@ input:focus,textarea:focus,select:focus{border-color:var(--primary);outline:none
 
   $('btnOtra').addEventListener('click', function(){
     form.reset(); actualizarSubs(); mostrarEdad();
-    $('listo').hidden = true; form.hidden = false; window.scrollTo(0, 0); $('nombre_estudiante').focus();
+    $('listo').hidden = true; form.hidden = false; arriba(); $('nombre_estudiante').focus();
   });
+
+  // Dentro de la página de WordPress (iframe): avisar la altura para que no quede doble barra de scroll
+  var embebido = window.parent !== window;
+  function arriba(){ window.scrollTo(0, 0); if (embebido) parent.postMessage({ lt: 'arriba' }, '*'); }
+  if (embebido && window.ResizeObserver){
+    var avisar = function(){ parent.postMessage({ lt: 'alto', h: document.documentElement.scrollHeight }, '*'); };
+    new ResizeObserver(avisar).observe(document.body); avisar();
+  }
 
   function mostrarAviso(){ $('cargando').hidden = true; form.hidden = true; $('listo').hidden = true; $('aviso').hidden = false; }
 
