@@ -6,117 +6,135 @@
 <title>Inscripción 2027 · Lazos Tricolor</title>
 <meta name="description" content="Ficha de inscripción de la Academia de Danzas Lazos Tricolor en Soacha.">
 <meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#000000">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet">
 <style>
-/* Mismo diseño de la preinscripción que estaba en www.academialazostricolor.com */
+/* Mismo estilo de www.academialazostricolor.com: escenario negro, oro metalizado y franja tricolor */
 :root{
-  --rojo:#d62828; --rojo-dk:#a61f1f; --oro:#f4c542; --azul:#1d4ed8; --azul-dk:#163ea8; --verde:#25D366;
-  --tinta:#1f2937; --suave:#6b7280; --linea:#e5e7eb; --fondo:#f7f8fc;
-  --privado:#7a4fd0; --privado-lt:#f5f0fd;
-  font-family:Arial,Helvetica,sans-serif; color-scheme:light;
+  --negro:#000; --tarjeta:#0D0D0D; --campo:#141414; --linea:#2A2A2A; --filo:rgba(201,162,74,.30);
+  --oro:#C9A24A; --oro2:#F1DB97;
+  --oroMetal:linear-gradient(115deg,#6F521B 0%,#C9A24A 20%,#FBEBB0 36%,#B8892E 52%,#EBD18B 70%,#8A6824 100%);
+  --amarillo:#FCD116; --azul:#003893; --rojo:#CE1126; --rojo2:#FF5468; --verde:#25D366;
+  --tinta:#F6F3EC; --suave:#ABA59B; --ease:cubic-bezier(.22,.61,.36,1);
+  font-family:'Inter',system-ui,sans-serif; color-scheme:dark;
 }
 *{box-sizing:border-box}
-body{margin:0;background:#fff;color:var(--tinta);font-size:15px;line-height:1.5;padding:16px}
+body{margin:0;background:var(--negro);color:var(--tinta);font-size:15px;line-height:1.55;padding:16px}
 @media (max-width:767px){ body{padding:0} }
+h1,h2,legend{font-family:'Manrope',system-ui,sans-serif}
 button,input,textarea,select{font:inherit;color:inherit}
-:focus-visible{outline:3px solid var(--oro);outline-offset:2px}
+:focus-visible{outline:2px solid var(--oro2);outline-offset:2px}
 [hidden]{display:none!important}
 
-.shell{max-width:1000px;margin:0 auto;border-radius:30px;overflow:hidden;border:1px solid #ececf2;box-shadow:0 20px 55px rgba(0,0,0,.08);background:#fff}
-@media (max-width:767px){ .shell{border-radius:0;border:0;box-shadow:none} }
+.shell{max-width:1000px;margin:0 auto;border-radius:22px;overflow:hidden;border:1px solid var(--filo);background:var(--negro)}
+@media (max-width:767px){ .shell{border-radius:0;border:0} }
 
-.hero{position:relative;overflow:hidden;padding:48px 36px 34px;color:#fff;
-  background:linear-gradient(135deg,rgba(214,40,40,.92),rgba(29,78,216,.90)),url("https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?auto=format&fit=crop&w=1400&q=80");
-  background-size:cover;background-position:center}
-.hero::before{content:"";position:absolute;inset:0;pointer-events:none;
-  background:radial-gradient(circle at top left,rgba(244,197,66,.35),transparent 24%),radial-gradient(circle at bottom right,rgba(255,255,255,.14),transparent 26%)}
-.hero>*{position:relative;z-index:2}
-.badge{display:inline-flex;align-items:center;gap:8px;padding:9px 15px;border-radius:999px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(4px);font-size:12px;font-weight:700;letter-spacing:.3px;margin-bottom:16px}
-.hero h1{margin:0 0 10px;font-size:38px;line-height:1.12;font-weight:700;max-width:820px}
-.hero p{margin:0;font-size:15px;line-height:1.75;color:rgba(255,255,255,.96);max-width:760px}
-.destacados{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:24px}
-.destacados div{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:18px;padding:14px;backdrop-filter:blur(4px)}
-.destacados strong{display:block;font-size:14px;margin-bottom:5px}
-.destacados span{display:block;font-size:13px;line-height:1.55;color:rgba(255,255,255,.9)}
+.hero{position:relative;overflow:hidden;padding:36px 36px 34px;color:#fff;
+  background:linear-gradient(90deg,rgba(0,0,0,.94) 0%,rgba(0,0,0,.7) 50%,rgba(0,0,0,.2) 100%),url("https://www.academialazostricolor.com/wp-content/uploads/2026/05/academia_lazostricolor_soacha_bogota-3-1536x864.jpg");
+  background-size:cover;background-position:center right}
+.hero>*{position:relative}
+.logo{display:block;width:180px;height:auto;margin:0 0 26px}
+.badge{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;border:1px solid var(--filo);color:var(--oro2);font-size:12px;font-weight:700;letter-spacing:.06em;margin-bottom:16px}
+.hero h1{margin:0 0 12px;font-size:40px;line-height:1.1;font-weight:800;letter-spacing:-.02em;max-width:640px;
+  background:var(--oroMetal);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:brillo 9s var(--ease) infinite alternate}
+@keyframes brillo{from{background-position:0% 50%}to{background-position:100% 50%}}
+.hero p{margin:0;font-size:15px;line-height:1.75;color:rgba(255,255,255,.88);max-width:560px}
+.hero p b{color:var(--oro2);font-weight:700}
+.destacados{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:26px}
+.destacados div{background:rgba(0,0,0,.55);border:1px solid var(--filo);border-radius:14px;padding:14px;backdrop-filter:blur(4px)}
+.destacados strong{display:block;font-size:14px;margin-bottom:4px;color:var(--oro2)}
+.destacados span{display:block;font-size:13px;line-height:1.55;color:rgba(255,255,255,.82)}
 @media (max-width:900px){ .destacados{grid-template-columns:1fr} }
-@media (max-width:767px){ .hero{padding:30px 18px 24px} .hero h1{font-size:28px} }
+@media (max-width:767px){ .hero{padding:26px 18px 24px;background-image:linear-gradient(180deg,rgba(0,0,0,.55) 0%,rgba(0,0,0,.92) 70%),url("https://www.academialazostricolor.com/wp-content/uploads/2026/05/academia_lazostricolor_soacha_bogota-3-768x432.jpg");background-position:80% top} .hero h1{font-size:29px} .logo{width:150px;margin-bottom:20px} }
 
-.tricolor{display:grid;grid-template-columns:1fr 1fr 1fr;height:8px}
-.tricolor span:nth-child(1){background:var(--oro)} .tricolor span:nth-child(2){background:var(--azul)} .tricolor span:nth-child(3){background:var(--rojo)}
+.tricolor{display:grid;grid-template-columns:1fr 1fr 1fr;height:3px}
+.tricolor span:nth-child(1){background:var(--amarillo)} .tricolor span:nth-child(2){background:var(--azul)} .tricolor span:nth-child(3){background:var(--rojo)}
 
-.cuerpo{padding:32px;background:radial-gradient(circle at top right,rgba(29,78,216,.04),transparent 25%),radial-gradient(circle at bottom left,rgba(214,40,40,.05),transparent 22%),var(--fondo)}
+.cuerpo{padding:32px;background:radial-gradient(ellipse 60% 40% at 50% 0%,rgba(241,219,151,.05),transparent 70%),var(--negro)}
 @media (max-width:767px){ .cuerpo{padding:16px} }
 .intro{margin:0 0 18px;font-size:14px;color:var(--suave)}
 .cargando{text-align:center;color:var(--suave);padding:30px 0}
 
-/* Cada sección es una tarjeta */
-fieldset.bloque{background:rgba(255,255,255,.96);border:1px solid var(--linea);border-radius:24px;padding:24px;box-shadow:0 12px 28px rgba(15,23,42,.05);margin:0 0 22px;min-width:0}
-@media (max-width:767px){ fieldset.bloque{padding:18px;border-radius:20px} }
-legend{float:left;width:100%;padding:0;margin:0 0 12px;display:flex;align-items:center;flex-wrap:wrap;gap:10px;font-size:20px;font-weight:700;color:#111827}
+/* Cada sección es una tarjeta con filo dorado */
+fieldset.bloque{background:var(--tarjeta);border:1px solid var(--filo);border-radius:16px;padding:24px;margin:0 0 18px;min-width:0;transition:border-color .6s var(--ease)}
+fieldset.bloque:focus-within{border-color:var(--oro)}
+@media (max-width:767px){ fieldset.bloque{padding:18px;border-radius:14px} }
+legend{float:left;width:100%;padding:0;margin:0 0 14px;display:flex;align-items:center;flex-wrap:wrap;gap:10px;font-size:19px;font-weight:800;color:var(--tinta)}
 legend + *{clear:both}
-legend .n{width:38px;height:38px;min-width:38px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;font-size:16px;
-  background:linear-gradient(135deg,rgba(214,40,40,.14),rgba(29,78,216,.12));color:var(--rojo);border:1px solid rgba(214,40,40,.10)}
-.opcional{font-size:12px;font-weight:700;color:var(--suave);background:#f3f4f6;border:1px solid var(--linea);border-radius:999px;padding:4px 10px}
+legend .n{width:34px;height:34px;min-width:34px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;background:var(--oroMetal);color:#140F05}
+.opcional{font-size:12px;font-weight:600;color:var(--suave);border:1px solid var(--linea);border-radius:999px;padding:3px 10px;font-family:'Inter',sans-serif}
 .nota{color:var(--suave);font-size:14px;line-height:1.6;margin:0 0 16px;clear:both}
-.privado{background:var(--privado-lt);border:1px solid rgba(122,79,208,.18);border-radius:16px;padding:14px 15px;font-size:14px;line-height:1.6;margin:0 0 16px;clear:both}
-.privado b{color:var(--privado)}
+.nota b{color:var(--oro2)}
+.privado{background:rgba(201,162,74,.07);border:1px solid var(--filo);border-radius:12px;padding:14px 15px;font-size:14px;line-height:1.6;margin:0 0 16px;clear:both;color:rgba(246,243,236,.9)}
+.privado b{color:var(--oro2)}
 
 .fila{display:grid;gap:0 18px}
 @media (min-width:600px){ .fila.d2{grid-template-columns:1fr 1fr} .fila.d3{grid-template-columns:1fr 1fr 1fr} }
 .campo{margin-bottom:16px}
-.campo>label,.etiqueta{display:block;font-size:14px;font-weight:700;margin-bottom:8px;color:#111827}
-.req::after{content:' *';color:var(--rojo)}
-input:not([type=radio]):not([type=checkbox]),textarea,select{width:100%;border:1px solid #d7dde8;background:#fff;border-radius:16px;padding:14px 15px;font-size:14px;color:#111827;min-height:50px;transition:all .2s ease}
-input::placeholder,textarea::placeholder{color:#9ca3af}
-select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,#6b7280 50%),linear-gradient(135deg,#6b7280 50%,transparent 50%);background-position:calc(100% - 20px) 22px,calc(100% - 15px) 22px;background-size:5px 5px;background-repeat:no-repeat;padding-right:36px}
+.campo>label,.etiqueta{display:block;font-size:14px;font-weight:600;margin-bottom:8px;color:var(--tinta)}
+.req::after{content:' *';color:var(--rojo2)}
+input:not([type=radio]):not([type=checkbox]),textarea,select{width:100%;border:1px solid var(--linea);background:var(--campo);border-radius:12px;padding:13px 15px;font-size:15px;color:var(--tinta);min-height:50px;transition:border-color .4s var(--ease),box-shadow .4s var(--ease)}
+input::placeholder,textarea::placeholder{color:#6f6a62}
+input[type=date]::-webkit-calendar-picker-indicator{filter:invert(.8) sepia(.4) saturate(2) hue-rotate(5deg)}
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--oro) 50%),linear-gradient(135deg,var(--oro) 50%,transparent 50%);background-position:calc(100% - 20px) 22px,calc(100% - 15px) 22px;background-size:5px 5px;background-repeat:no-repeat;padding-right:36px}
+select option{background:#141414;color:var(--tinta)}
 textarea{min-height:100px;resize:vertical}
-input:focus,textarea:focus,select:focus{outline:none;border-color:var(--rojo);box-shadow:0 0 0 4px rgba(214,40,40,.10)}
-.invalido{border-color:var(--rojo)!important;box-shadow:0 0 0 4px rgba(214,40,40,.10)}
-.edad{color:var(--azul);font-weight:700;font-size:13px;margin-top:6px;min-height:1.2em}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--oro);box-shadow:0 0 0 3px rgba(201,162,74,.18)}
+.invalido{border-color:var(--rojo2)!important;box-shadow:0 0 0 3px rgba(255,84,104,.18)!important}
+.edad{color:var(--oro2);font-weight:600;font-size:13px;margin-top:6px;min-height:1.2em}
 
 /* Opciones Sí / No / Depende */
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{position:relative}
 .chip input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
-.chip span{display:block;border:1px solid #d7dde8;background:#fff;border-radius:999px;padding:10px 18px;font-size:14px;font-weight:700;cursor:pointer;min-width:60px;text-align:center;transition:all .15s ease}
-.chip input:checked + span{border-color:var(--rojo);background:linear-gradient(135deg,rgba(214,40,40,.10),rgba(29,78,216,.08));color:var(--rojo-dk)}
-.chip input:focus-visible + span{outline:3px solid var(--oro);outline-offset:2px}
+.chip span{display:block;border:1px solid var(--linea);background:var(--campo);border-radius:999px;padding:9px 18px;font-size:14px;font-weight:600;cursor:pointer;min-width:60px;text-align:center;color:var(--tinta);transition:all .4s var(--ease)}
+.chip:hover span{border-color:var(--filo)}
+.chip input:checked + span{border-color:transparent;background:var(--oroMetal);color:#140F05}
+.chip input:focus-visible + span{outline:2px solid var(--oro2);outline-offset:2px}
 .pregunta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;padding:12px 0;border-bottom:1px dashed var(--linea)}
 .pregunta .etiqueta{margin:0;flex:1 1 220px}
-.sub{margin:6px 0 8px;padding:14px 15px;background:#f9fafb;border:1px solid var(--linea);border-radius:16px}
+.sub{margin:6px 0 8px;padding:14px 15px;background:#101010;border:1px solid var(--linea);border-radius:12px}
 .sub .campo:last-child{margin-bottom:0}
 
-.acepto{display:flex;gap:12px;align-items:flex-start;padding:15px;border-radius:16px;border:1px solid #e6eaf0;background:linear-gradient(180deg,#fcfcfd 0%,#fff 100%);font-size:14px;line-height:1.55;color:#374151;margin:0 0 12px;cursor:pointer;clear:both}
-.acepto input{width:20px;height:20px;flex:none;margin-top:1px;accent-color:var(--rojo)}
+.acepto{display:flex;gap:12px;align-items:flex-start;padding:15px;border-radius:12px;border:1px solid var(--linea);background:#101010;font-size:14px;line-height:1.55;color:rgba(246,243,236,.88);margin:0 0 12px;cursor:pointer;clear:both;transition:border-color .4s var(--ease)}
+.acepto:hover{border-color:var(--filo)}
+.acepto b{color:var(--tinta)}
+.acepto input{width:20px;height:20px;flex:none;margin-top:1px;accent-color:var(--oro)}
 .legal{font-size:12px;line-height:1.6;color:var(--suave);margin:4px 0 0}
-.enviar{width:100%;border:0;border-radius:18px;padding:18px 20px;font-size:17px;font-weight:700;cursor:pointer;color:#fff;background:linear-gradient(135deg,var(--verde),#1fb655);box-shadow:0 16px 30px rgba(37,211,102,.28);transition:all .2s ease}
-.enviar:hover{transform:translateY(-1px);box-shadow:0 20px 34px rgba(37,211,102,.34)}
-.enviar:disabled{opacity:.72;cursor:wait;box-shadow:none;transform:none}
-.error{color:#991b1b;font-weight:700;margin:0 0 12px;min-height:0}
-.error:not(:empty){background:#fef2f2;border:1px solid #fecaca;border-radius:15px;padding:14px 16px}
+.enviar{width:100%;border:0;border-radius:999px;padding:17px 20px;font-size:17px;font-weight:700;cursor:pointer;color:#140F05;background:var(--oroMetal);background-size:200% 100%;box-shadow:0 12px 32px -12px rgba(201,162,74,.6);transition:background-position .9s var(--ease),transform .5s var(--ease),box-shadow .5s var(--ease)}
+.enviar:hover{background-position:100% 0;transform:translateY(-2px);box-shadow:0 18px 40px -12px rgba(201,162,74,.75)}
+.enviar:disabled{opacity:.6;cursor:wait;transform:none}
+.error{color:#FFB3BC;font-weight:600;margin:0 0 12px;min-height:0}
+.error:not(:empty){background:rgba(206,17,38,.12);border:1px solid rgba(255,84,104,.4);border-radius:12px;padding:14px 16px}
 
 .listo,.aviso{text-align:center;padding:24px 8px}
 .listo .ok,.aviso .ico{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;font-size:2.2rem;margin:0 auto 14px}
-.listo .ok{background:#ecfdf3;color:#166534}
-.aviso .ico{background:#f3f4f6}
-.listo h2,.aviso h2{margin:0 0 8px;font-size:24px}
+.listo .ok{background:var(--oroMetal);color:#140F05}
+.aviso .ico{background:var(--campo);border:1px solid var(--filo)}
+.listo h2,.aviso h2{margin:0 0 8px;font-size:24px;color:var(--tinta)}
 .listo p,.aviso p{color:var(--suave)}
-.wa{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,var(--verde),#1fb655);color:#fff;text-decoration:none;font-weight:700;border-radius:18px;padding:14px 22px;margin-top:6px;box-shadow:0 12px 24px rgba(37,211,102,.25)}
-.otra{background:#fff;border:1px solid var(--linea);border-radius:999px;padding:10px 18px;font-weight:700;cursor:pointer;margin-top:14px}
+.wa{display:inline-flex;align-items:center;gap:8px;background:var(--verde);color:#062b14;text-decoration:none;font-weight:700;border-radius:999px;padding:13px 22px;margin-top:6px;transition:transform .5s var(--ease)}
+.wa:hover{transform:translateY(-2px)}
+.otra{background:transparent;border:1px solid var(--filo);color:var(--oro2);border-radius:999px;padding:10px 18px;font-weight:600;cursor:pointer;margin-top:14px;transition:all .5s var(--ease)}
+.otra:hover{background:var(--oroMetal);color:#140F05;border-color:transparent}
 .etiquetas{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:16px}
-.etiquetas span{padding:8px 12px;border-radius:999px;background:#fff;border:1px solid var(--linea);font-size:12px;font-weight:700;color:#475569}
+.etiquetas span{padding:7px 12px;border-radius:999px;border:1px solid var(--linea);font-size:12px;font-weight:600;color:var(--suave)}
 .pie{text-align:center;color:var(--suave);font-size:12px;padding:16px 16px 8px;margin:0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div class="shell">
 <header class="hero">
-  <div class="badge"><span>✨</span><span id="badge">INSCRIPCIÓN 2027</span></div>
+  <img class="logo" src="logo-negro.png" alt="Academia de Danzas Lazos Tricolor" width="560" height="224">
+  <div class="badge"><span id="badge">Inscripción 2027</span></div>
   <h1 id="titulo">Da el primer paso hacia una experiencia llena de arte, disciplina y danza</h1>
-  <p id="subtitulo">Completa la ficha de inscripción de la Academia de Danzas Lazos Tricolor. Toma unos 5 minutos y la categoría la asigna la academia según la edad y el nivel.</p>
+  <p id="subtitulo">Completa la ficha de inscripción de la Academia de Danzas Lazos Tricolor. Toma <b>unos 5 minutos</b> y la categoría la asigna la academia según la edad y el nivel.</p>
   <div class="destacados">
-    <div><strong>💃 Formación con identidad</strong><span>Procesos pensados para el crecimiento artístico, técnico y escénico.</span></div>
-    <div><strong>📲 Atención inmediata</strong><span>Al enviar la ficha, la academia la recibe y te contacta por WhatsApp.</span></div>
-    <div><strong>🏛️ Academia Lazos Tricolor</strong><span>Un espacio ideal para aprender, crear y avanzar en el mundo de la danza.</span></div>
+    <div><strong>Formación con identidad</strong><span>Procesos pensados para el crecimiento artístico, técnico y escénico.</span></div>
+    <div><strong>Atención inmediata</strong><span>Al enviar la ficha, la academia la recibe y te contacta por WhatsApp.</span></div>
+    <div><strong>Folclor colombiano y venezolano</strong><span>Una academia binacional en Soacha, con escenario, disciplina y tradición.</span></div>
   </div>
 </header>
 <div class="tricolor"><span></span><span></span><span></span></div>
@@ -449,7 +467,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--rojo);bo
   if (!token){ form.hidden = false; return; }
   $('cargando').hidden = false;
   $('titulo').textContent = 'Actualiza la ficha de inscripción 2027';
-  $('badge').textContent = 'REINSCRIPCIÓN 2027';
+  $('badge').textContent = 'Reinscripción 2027';
   fetch(BASE + 'reinscripciones/' + token + '?key=' + KEY)
     .then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(function(j){
