@@ -45,7 +45,8 @@ function guardarGastoV(){
     monto,
     cat:     document.getElementById('gv-cat').value,
     nota:    document.getElementById('gv-nota').value.trim(),
-    mes:     fecha.substring(0,7)
+    mes:     fecha.substring(0,7),
+    _editTs: Date.now()
   };
   if(editGastoVId){
     const idx = DB.gastosV.findIndex(x=>x.id===editGastoVId);
@@ -75,6 +76,7 @@ function guardarGastoV(){
 function eliminarGastoV(id){
   if(!confirm('¿Eliminar este gasto?')) return;
   DB.gastosV=(DB.gastosV||[]).filter(g=>g.id!==id);
+  marcarBorrado('gastosV',id);
   tsSeccion('gastosV');
   snapLocal();
   renderGastosV();

@@ -45,6 +45,14 @@ window.addEventListener('storage', (e) => {
 // ── Timestamps por sección — se actualizan al tocar cada sección ──
 function tsSeccion(campo){ DB['_ts_'+campo] = Date.now(); }
 
+// Todo borrado deja su lápida (merge.js): sin ella, el registro vuelve en cuanto
+// sincroniza un equipo que todavía lo tenía.
+function marcarBorrado(ambito, id){ marcarBorradoEn(DB, ambito, id); }
+
+// Id numérico que no se repite entre equipos. Antes salía de DB.nextId: dos
+// altas simultáneas recibían el mismo número y una de las dos se perdía.
+function nuevoIdNumerico(){ return Date.now()*1000 + Math.floor(Math.random()*1000); }
+
 // mergeDB, _fusionarArrayPorId y coherenciaAlumnas viven en js/merge.js
 
 // ── Escritura optimista (oct-2026) ──────────────────────────────────────────

@@ -90,10 +90,10 @@ function guardarProfesor(){
   const datos={nombre,telefono:document.getElementById('p-telefono').value,correo:document.getElementById('p-correo').value,especialidad:document.getElementById('p-especialidad').value,valorClase:vc};
   if(editProfId){
     const idx=DB.profesores.findIndex(x=>x.id===editProfId);
-    if(idx>=0) DB.profesores[idx]={...DB.profesores[idx],...datos};
+    if(idx>=0) DB.profesores[idx]={...DB.profesores[idx],...datos,_editTs:Date.now()};
     toast('Profesor actualizado ✓');
   } else {
-    DB.profesores.push({id:DB.nextId++,...datos});
+    DB.profesores.push({id:nuevoIdNumerico(),...datos,_editTs:Date.now()});
     toast('Profesor registrado ✓');
   }
   cerrarModal('modal-profesor');
@@ -135,6 +135,7 @@ function verFichaProfesor(id){
     if(!confirm2('¿Retirar a '+p.nombre+'?')) return;
     DB.profesoresRetirados.push({...p,fechaRetiro:dateStr(getHoyReal())});
     DB.profesores=DB.profesores.filter(x=>x.id!==id);
+    marcarBorrado('profesores',id);
     tsSeccion('profesores'); tsSeccion('profesoresRetirados');
     cerrarModal('modal-ficha-prof');
     saveAll(); renderProfesores(); toast('Profesor retirado');
@@ -178,6 +179,7 @@ function _seccionPagosFicha(p){
 
 let pagoProfId = null;      // profesor al que se le registra el pago
 let editPagoProfIdx = null; // índice del pago en edición (null = nuevo)
+let editPagoProfId = null;  // y su id, que no cambia aunque la lista se mueva
 
 function _valorClaseProf(p){
   return (p && p.valorClase) ? p.valorClase : (typeof HONOR_POR_CLASE!=='undefined'?HONOR_POR_CLASE:0);
@@ -190,6 +192,9 @@ function abrirModalPagoProf(profId, idx){
   if(!p){ toast('Profesor no encontrado','err'); return; }
   pagoProfId = profId;
   editPagoProfIdx = (idx!==undefined && idx!==null) ? idx : null;
+  // Se recuerda el id: mientras el modal está abierto, una sincronización puede mover la lista
+  p.pagos = conIds(_pagosProf(p), _CAMPOS_PAGO_PROF);
+  editPagoProfId = editPagoProfIdx!==null && p.pagos[editPagoProfIdx] ? p.pagos[editPagoProfIdx].id : null;
 
   const vc = _valorClaseProf(p);
   document.getElementById('modal-pago-prof-title').textContent = editPagoProfIdx!==null ? 'Editar pago' : 'Registrar pago';
@@ -240,6 +245,7 @@ async function guardarPagoProf(){
   if(!monto){ toast('El monto es obligatorio','err'); return; }
 
   const registro = {
+    id: editPagoProfId || 'pp_'+nuevoIdNumerico(),
     fecha: fecha,
     clases: parseInt(document.getElementById('pp-clases').value)||0,
     monto: monto,
@@ -248,10 +254,12 @@ async function guardarPagoProf(){
   };
 
   if(!Array.isArray(p.pagos)) p.pagos=[];
-  if(editPagoProfIdx!==null){ p.pagos[editPagoProfIdx] = registro; }
-  else { p.pagos.push(registro); }
+  p.pagos = conIds(p.pagos, _CAMPOS_PAGO_PROF);
+  const pos = p.pagos.findIndex(x=>x.id===registro.id);
+  if(pos>=0) p.pagos[pos] = registro;
+  else p.pagos.push(registro);
 
-  tsSeccion('profesores'); DB._ts_profesores=Date.now();
+  tsSeccion('profesores'); tsSeccion('profesoresRetirados');
   cerrarModal('modal-pago-prof');
   renderProfesores();
   if(document.getElementById('modal-ficha-prof').classList.contains('active')) verFichaProfesor(pagoProfId);
@@ -262,10 +270,11 @@ async function guardarPagoProf(){
 
 async function eliminarPagoProf(){
   const p = DB.profesores.find(x=>x.id===pagoProfId) || DB.profesoresRetirados.find(x=>x.id===pagoProfId);
-  if(!p || editPagoProfIdx===null) return;
+  if(!p || editPagoProfId===null) return;
   if(!confirm2('¿Eliminar este pago?')) return;
-  p.pagos.splice(editPagoProfIdx,1);
-  tsSeccion('profesores'); DB._ts_profesores=Date.now();
+  p.pagos = conIds(p.pagos, _CAMPOS_PAGO_PROF).filter(x=>x.id!==editPagoProfId);
+  marcarBorrado(ambitoAnidado('profesores',p.id,'pagos'), editPagoProfId);
+  tsSeccion('profesores'); tsSeccion('profesoresRetirados');
   cerrarModal('modal-pago-prof');
   renderProfesores();
   if(document.getElementById('modal-ficha-prof').classList.contains('active')) verFichaProfesor(pagoProfId);

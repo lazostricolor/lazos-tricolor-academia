@@ -214,7 +214,9 @@ function guardarPresentacion(){
 }
 function eliminarPresentacion(idx){
   if(!confirm2('¿Eliminar esta presentación?')) return;
-  DB.presentaciones.splice(idx,1);
+  DB.presentaciones=conIds(DB.presentaciones,_SIN_ID_VIEJOS.presentaciones);
+  const [borrada]=DB.presentaciones.splice(idx,1);
+  if(borrada && borrada.id!==undefined) marcarBorrado('presentaciones',borrada.id);
   tsSeccion('presentaciones');
   saveBackground(); renderPresentaciones(); toast('Presentación eliminada');
 }

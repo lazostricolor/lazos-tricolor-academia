@@ -337,6 +337,7 @@ async function ecEliminarAbono(key){
 
   const copia = {...a.abonos};
   delete copia[key];
+  marcarBorrado(ambitoAnidado('alumnos',a.id,'abonos'), key);
   a.abonos = copia;
   a._editTs = Date.now();
 

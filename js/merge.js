@@ -13,9 +13,8 @@
 // - Si un id está en ambos, se combinan sus campos; si los items llevan _editTs,
 //   gana el más reciente (para ediciones); si no, prioriza el array `prioritario`.
 // - Items SIN id (raros) se conservan del array prioritario, o del más largo si no se indica.
-// Nota sobre borrados: dos dispositivos que sincronizan seguido comparten el mismo
-// conjunto de ids; un borrado real se propaga porque el item desaparece de ambos antes
-// de que diverjan. Esta fusión evita el bug opuesto y más común: perder altas/ediciones.
+// Nota sobre borrados: esta función solo une. Lo eliminado se quita al final de
+// mergeDB con las lápidas (DB._borrados), más abajo.
 function _fusionarArrayPorId(prioritario, secundario, priorEsBase){
   prioritario = Array.isArray(prioritario) ? prioritario : [];
   secundario  = Array.isArray(secundario)  ? secundario  : [];
@@ -40,7 +39,7 @@ function _fusionarArrayPorId(prioritario, secundario, priorEsBase){
       porId[it.id] = priorEsBase ? it : Object.assign({}, prev, it);
     }
   });
-  return orden.map(id=>porId[id]);
+  return orden.map(id=>porId[id]).concat(prioritario.filter(it=>it && it.id===undefined));
 }
 
 // ── Coherencia entre alumnas activas y archivadas ──────────────────────────
@@ -134,7 +133,192 @@ function _fusionarAsistencias(local, remoto, ganaLocal){
   return r;
 }
 
+// ── Lápidas: borrados que se propagan ───────────────────────────────────────
+// La fusión une lo que hay en los dos equipos, así que "no está" no significa
+// "lo borraron": un gasto eliminado aquí volvía en cuanto sincronizaba un equipo
+// que todavía lo tenía. Cada borrado deja su hora en
+//     DB._borrados = { [ámbito]: { [id]: ts } }
+// Ámbito = sección ('gastosV') o lista anidada ('rifas/<id>/nums').
+// ts negativo = se restauró después (al importar un respaldo). Entre dos
+// equipos manda el movimiento más reciente, o sea el de mayor valor absoluto.
+// Una edición posterior al borrado (_editTs/_movTs mayor) conserva el registro.
+const _LAPIDA_MAX_MS = 365*24*60*60*1000;
+
+function marcarBorradoEn(db, ambito, id, ahora){
+  ahora = ahora || Date.now();
+  if(!db._borrados) db._borrados = {};
+  // Las de más de un año ya las conocen todos los equipos: se limpian
+  Object.keys(db._borrados).forEach(a=>{
+    Object.keys(db._borrados[a]).forEach(k=>{
+      if(ahora - Math.abs(db._borrados[a][k]) > _LAPIDA_MAX_MS) delete db._borrados[a][k];
+    });
+    if(!Object.keys(db._borrados[a]).length) delete db._borrados[a];
+  });
+  if(!db._borrados[ambito]) db._borrados[ambito] = {};
+  db._borrados[ambito][String(id)] = ahora;
+}
+
+function _fusionarBorrados(local, remoto){
+  const r = {};
+  [remoto, local].forEach(b=>{
+    Object.keys(b||{}).forEach(a=>{
+      if(!r[a]) r[a] = {};
+      Object.keys(b[a]||{}).forEach(k=>{
+        if(Math.abs(b[a][k]) > Math.abs(r[a][k]||0)) r[a][k] = b[a][k];
+      });
+    });
+  });
+  return r;
+}
+
+function _estaBorrado(borrados, ambito, id, item){
+  const t = borrados && borrados[ambito] && borrados[ambito][String(id)] || 0;
+  return t > 0 && t >= Math.max(item && item._editTs || 0, item && item._movTs || 0);
+}
+
+// ── Ids para registros viejos que nacieron sin id ───────────────────────────
+// Sin id no se puede fusionar y ganaba "la lista más larga", perdiendo lo del
+// otro equipo. El id sale del contenido para que los dos equipos lleguen al mismo.
+const _SIN_ID_VIEJOS = {
+  gastos:         ['concepto','monto','mes'],
+  presentaciones: ['titulo','fecha','hora']
+};
+const _CAMPOS_PAGO_PROF = ['fecha','monto','clases','nota'];
+
+function conIds(arr, campos){
+  if(!Array.isArray(arr) || !arr.some(it=>it && it.id===undefined && it[campos[0]]!==undefined)) return arr;
+  const veces = {};
+  return arr.map(it=>{
+    if(!it || it.id!==undefined || it[campos[0]]===undefined) return it;
+    const texto = campos.map(c=>String(it[c]===undefined ? '' : it[c])).join('|');
+    let h = 5381;
+    for(let i=0;i<texto.length;i++) h = ((h*33) ^ texto.charCodeAt(i)) >>> 0;
+    const base = 'h'+h.toString(36)+texto.length;
+    veces[base] = (veces[base]||0) + 1;
+    return Object.assign({}, it, { id: base+'_'+veces[base] });
+  });
+}
+
+// ── Lo que vive DENTRO de un registro ───────────────────────────────────────
+// Al elegir la versión más reciente de un recaudo, una rifa o una alumna, se
+// elegía también su contenido completo: si dos equipos registraban aportes
+// distintos del mismo recaudo, uno se perdía. Aquí se fusiona entrada por entrada.
+const _ANIDADOS = [
+  { secciones:['alumnos','alumnosRetirados'],       campo:'abonos' },
+  { secciones:['recaudos'],                         campo:'aportes' },
+  { secciones:['rifas'],                            campo:'nums', fusion:_fusionarAsignacionRifa },
+  { secciones:['vestuarios'],                       campo:'conjuntos', clave:it=>it.cod===undefined ? undefined : String(it.cod).toUpperCase() },
+  { secciones:['profesores','profesoresRetirados'], campo:'pagos', clave:it=>it.id, campos:_CAMPOS_PAGO_PROF }
+];
+// Las listas pueden pasar de activas a retiradas: el ámbito usa siempre la primera
+function ambitoAnidado(seccion, id, campo){ return seccion+'/'+id+'/'+campo; }
+
+// Números pagados de una asignación: { 'numStr': 'YYYY-MM-DD' }.
+// Dato viejo: asig.pagado==='pagado' significa que todos lo están.
+function _numsPagados(asig){
+  if(asig.pagados) return asig.pagados;
+  const out = {};
+  if(asig.pagado==='pagado'){
+    (asig.numeros||[]).forEach(n=>{ out[String(n)] = asig.fechaPago||''; });
+  }
+  return out;
+}
+// '07' y '7' son el mismo número aunque cambie el ancho con que se escribe
+function claveNum(n){ const v = parseInt(n,10); return isNaN(v) ? String(n) : String(v); }
+
+// La lista de números sale de la edición más reciente; el pago, de cada número
+// por separado (_pagTs), para que dos cobros simultáneos no se pisen.
+function _fusionarAsignacionRifa(gana, otra){
+  const mapa = x => { const p=_numsPagados(x), r={}; Object.keys(p).forEach(k=>{ r[claveNum(k)]=p[k]; }); return r; };
+  const pg = mapa(gana), po = mapa(otra), tg = gana._pagTs||{}, to = otra._pagTs||{};
+  const pagados = {}, pagTs = {};
+  (gana.numeros||[]).forEach(n=>{
+    const k = claveNum(n), delOtro = (to[k]||0) > (tg[k]||0);
+    const fecha = (delOtro ? po : pg)[k], ts = Math.max(tg[k]||0, to[k]||0);
+    if(fecha!==undefined) pagados[String(n)] = fecha;
+    if(ts) pagTs[k] = ts;
+  });
+  const r = Object.assign({}, gana, { pagados });
+  delete r.pagado; delete r.fechaPago; delete r._pagTs;
+  if(Object.keys(pagTs).length) r._pagTs = pagTs;
+  return r;
+}
+
+function _fusionarAnidados(base, local, remoto){
+  _ANIDADOS.forEach(({secciones, campo, clave, campos, fusion})=>{
+    // Todas las copias de cada registro, de la menos a la más prioritaria
+    // (a igual hora de sección manda la local, como en _fusionarArrayPorId).
+    const copias = {};
+    [[remoto,0],[local,1]].forEach(([db,lado])=>secciones.forEach(s=>{
+      if(!Array.isArray(db[s])) return;
+      db[s].forEach(it=>{
+        if(!it || it.id===undefined || !it[campo]) return;
+        const ts = db['_ts_'+s]||0;
+        (copias[it.id] = copias[it.id]||[]).push({ ts, lado, val: it[campo] });
+      });
+    }));
+    secciones.forEach(s=>{
+      if(!Array.isArray(base[s])) return;
+      base[s] = base[s].map(it=>{
+        const cs = it && copias[it.id];
+        if(!cs) return it;
+        const ambito = ambitoAnidado(secciones[0], it.id, campo);
+        const entradas = {}, orden = [], sueltas = [];
+        const pares = c => clave
+          ? (campos ? conIds(c.val, campos) : c.val).map(e=>[e && clave(e), e])
+          : Object.keys(c.val).map(k=>[k, c.val[k]]);
+        // El orden visible sale de la nube, para que todos los equipos coincidan
+        const porPrioridad = cs.slice().sort((a,b)=>a.ts-b.ts || a.lado-b.lado);
+        cs.forEach(c=>pares(c).forEach(([k])=>{ if(k!==undefined && orden.indexOf(String(k))<0) orden.push(String(k)); }));
+        porPrioridad.forEach((c,i)=>pares(c).forEach(([k,e])=>{
+          if(!e || k===undefined){ if(e && i===porPrioridad.length-1) sueltas.push(e); return; }
+          k = String(k);
+          const prev = entradas[k];
+          if(!prev){ entradas[k] = e; return; }
+          const nueva = (e._editTs||0) >= (prev._editTs||0);
+          entradas[k] = fusion ? (nueva ? fusion(e, prev) : fusion(prev, e)) : (nueva ? e : prev);
+        }));
+        const vivas = orden.filter(k=>entradas[k] && !_estaBorrado(base._borrados, ambito, k, entradas[k]));
+        let val;
+        if(clave) val = vivas.map(k=>entradas[k]).concat(sueltas);
+        else { val = {}; vivas.forEach(k=>{ val[k] = entradas[k]; }); }
+        return Object.assign({}, it, { [campo]: val });
+      });
+    });
+  });
+}
+
+// Importar un respaldo devuelve a propósito lo que se había borrado: se anota la
+// restauración para que la lápida de la nube no lo vuelva a quitar.
+function restaurarBorrados(db, ahora){
+  ahora = ahora || Date.now();
+  Object.keys(db._borrados||{}).forEach(ambito=>{
+    const [s, id, campo] = ambito.split('/');
+    let ids;
+    if(campo===undefined) ids = (db[s]||[]).map(it=>it && it.id);
+    else {
+      const def = _ANIDADOS.find(d=>d.secciones[0]===s && d.campo===campo);
+      if(!def) return;
+      ids = [];
+      def.secciones.forEach(sec=>(db[sec]||[]).forEach(it=>{
+        if(!it || String(it.id)!==id || !it[campo]) return;
+        ids = ids.concat(def.clave ? it[campo].map(def.clave) : Object.keys(it[campo]));
+      }));
+    }
+    const presentes = new Set(ids.map(String));
+    Object.keys(db._borrados[ambito]).forEach(k=>{
+      if(presentes.has(k)) db._borrados[ambito][k] = -ahora;
+    });
+  });
+}
+
 function mergeDB(local, remoto){
+  // Registros viejos sin id: mismo id en los dos lados antes de comparar
+  [local, remoto] = [local, remoto].map(db=>{
+    const c = Object.assign({}, db);
+    Object.keys(_SIN_ID_VIEJOS).forEach(s=>{ if(c[s]) c[s] = conIds(c[s], _SIN_ID_VIEJOS[s]); });
+    return c;
+  });
   // Defaults seguros — garantiza que ninguna clave queda undefined
   const defaults = {
     alumnos:[],alumnosRetirados:[],profesores:[],profesoresRetirados:[],
@@ -249,12 +433,21 @@ function mergeDB(local, remoto){
     else base[k] = (lv!==undefined && lv!==null) ? lv : rv;
   });
 
+  // Lo eliminado en cualquiera de los dos equipos no vuelve
+  const borrados = _fusionarBorrados(local._borrados, remoto._borrados);
+  if(Object.keys(borrados).length) base._borrados = borrados;
+  secciones.forEach(s=>{
+    if(borrados[s] && Array.isArray(base[s])) base[s] = base[s].filter(it=>!(it && _estaBorrado(borrados, s, it.id, it)));
+  });
+
   // Una alumna archivada nunca debe revivir como activa por efecto de la fusión
   coherenciaAlumnas(base);
+  _fusionarAnidados(base, local, remoto);
   return base;
 }
 
 // En el navegador todo queda global (script clásico); en Node se exporta para los tests.
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { mergeDB, _fusionarArrayPorId, coherenciaAlumnas, _movTsAl, _fusionarPagos, _fusionarAsistencias };
+  module.exports = { mergeDB, _fusionarArrayPorId, coherenciaAlumnas, _movTsAl, _fusionarPagos, _fusionarAsistencias,
+    marcarBorradoEn, restaurarBorrados, conIds, ambitoAnidado };
 }

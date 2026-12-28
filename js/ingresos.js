@@ -50,7 +50,8 @@ function guardarIngreso(){
     monto,
     cat:     document.getElementById('ing-cat').value,
     nota:    document.getElementById('ing-nota').value.trim(),
-    mes:     fecha.substring(0,7)
+    mes:     fecha.substring(0,7),
+    _editTs: Date.now()
   };
   if(editIngresoId){
     const idx = DB.otrosIngresos.findIndex(x=>x.id===editIngresoId);
@@ -73,6 +74,7 @@ function guardarIngreso(){
 function eliminarIngreso(id){
   if(!confirm('¿Eliminar este ingreso?')) return;
   DB.otrosIngresos=(DB.otrosIngresos||[]).filter(g=>g.id!==id);
+  marcarBorrado('otrosIngresos',id);
   tsSeccion('otrosIngresos');
   DB._ts_otrosIngresos = Date.now();
   snapLocal();

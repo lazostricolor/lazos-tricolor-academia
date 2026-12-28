@@ -17,6 +17,7 @@ function renderFinanzas(){
     if(p.pagado) ingTotal+=real; else pendTotal+=real;
   });
   ingTotal+=totalOtrosIngresosMes(mk); // sumar otros ingresos del mes
+  DB.gastos=conIds(DB.gastos,_SIN_ID_VIEJOS.gastos);   // los viejos no tenían id
   const gastosMes=DB.gastos.filter(g=>g.mes===mk);
   const gastosTotal=gastosMes.reduce((s,g)=>s+Number(g.monto),0)+(DB.gastosV||[]).filter(g=>g.mes===mk).reduce((s,g)=>s+Number(g.monto),0);
   // Honorarios semana actual
@@ -54,7 +55,7 @@ function renderFinanzas(){
           <thead><tr><th>Concepto</th><th>Monto</th><th></th></tr></thead>
           <tbody>${gastosMes.map((g,i)=>`
             <tr><td style="font-size:12px">${esc(g.concepto)}</td><td style="font-size:12px">${formatCOP(Number(g.monto))}</td>
-            <td><button class="btn btn-danger btn-sm btn-icon" onclick="eliminarGasto('${mk}',${DB.gastos.indexOf(g)})">🗑️</button></td></tr>
+            <td><button class="btn btn-danger btn-sm btn-icon" data-id="${esc(g.id)}" onclick="eliminarGasto(this.dataset.id)">🗑️</button></td></tr>
           `).join('')||'<tr><td colspan="3" style="text-align:center;color:var(--muted);font-size:12px;padding:12px">Sin gastos registrados</td></tr>'}
           </tbody>
         </table>
@@ -104,15 +105,16 @@ function guardarGasto(){
   const monto=Number(document.getElementById('g-monto').value);
   if(!concepto||!monto){toast('Completa los campos','err');return;}
   const mk=mesSec.fin;
-  DB.gastos.push({mes:mk,concepto,monto});
+  DB.gastos.push({id:'g_'+nuevoIdNumerico(),mes:mk,concepto,monto,_editTs:Date.now()});
   tsSeccion('gastos');
   cerrarModal('modal-gasto');
   snapLocal();
   saveAll(); renderFinanzas(); toast('Gasto registrado ✓');
 }
-function eliminarGasto(mk,idx){
+function eliminarGasto(id){
   if(!confirm2('¿Eliminar este gasto?')) return;
-  DB.gastos.splice(idx,1);
+  DB.gastos=DB.gastos.filter(g=>String(g.id)!==String(id));
+  marcarBorrado('gastos',id);
   tsSeccion('gastos');
   saveAll(); renderFinanzas(); toast('Gasto eliminado');
 }

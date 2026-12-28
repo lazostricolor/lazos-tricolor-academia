@@ -169,7 +169,8 @@ function guardarVestuario(){
     nombre: nombre, prefijo: prefijo,
     color:   document.getElementById('vest-color').value,
     desc:    document.getElementById('vest-desc').value.trim(),
-    prendas: prendas
+    prendas: prendas,
+    _editTs: Date.now()
   };
   if(editVestId){
     var idx = DB.vestuarios.findIndex(function(v){ return String(v.id)===String(editVestId); });
@@ -187,13 +188,23 @@ function guardarVestuario(){
   toast(eraNuevo ? '✅ Vestuario creado — ahora agrégale sus conjuntos' : '✅ Vestuario actualizado');
 }
 
+// Quita los usos que cumplan la condición y deja su lápida
+function _borrarUsosVest(cumple){
+  DB.usosVestuario = (DB.usosVestuario||[]).filter(function(u){
+    if(!cumple(u)) return true;
+    marcarBorrado('usosVestuario', u.id);
+    return false;
+  });
+}
+
 function eliminarVestuario(){
   var v = _vest(editVestId);
   if(!v) return;
   var usos = (DB.usosVestuario||[]).filter(function(u){ return String(u.vestId)===String(v.id); }).length;
   if(!confirm('¿Eliminar el vestuario "'+v.nombre+'"?\n\nSe borrarán sus '+(v.conjuntos||[]).length+' conjunto(s) y '+usos+' registro(s) de uso.')) return;
   DB.vestuarios    = (DB.vestuarios||[]).filter(function(x){ return String(x.id)!==String(v.id); });
-  DB.usosVestuario = (DB.usosVestuario||[]).filter(function(u){ return String(u.vestId)!==String(v.id); });
+  marcarBorrado('vestuarios', v.id);
+  _borrarUsosVest(function(u){ return String(u.vestId)===String(v.id); });
   cerrarModal('modal-vestuario');
   renderVestuario();
   _saveVest();
@@ -259,7 +270,7 @@ function guardarPieza(){
     for(var i=0; i<lote; i++){
       var cc = v.prefijo + (base+i);
       if(_conj(v.id, cc)){ saltados++; continue; }
-      v.conjuntos.push({ cod:cc, talla:talla, estado:'buena', nota:nota, fija:null });
+      v.conjuntos.push({ cod:cc, talla:talla, estado:'buena', nota:nota, fija:null, _editTs:Date.now() });
       creados++;
     }
     cerrarModal('modal-pieza');
@@ -277,15 +288,16 @@ function guardarPieza(){
 
   if(editPiezaCod){
     var cj = _conj(v.id, editPiezaCod);
-    if(cj) Object.assign(cj, { cod:cod, talla:talla, estado:estado, nota:nota, fija:fija });
+    if(cj) Object.assign(cj, { cod:cod, talla:talla, estado:estado, nota:nota, fija:fija, _editTs:Date.now() });
     // Si cambió el código, arrastrar el historial para no perder el rastro
     if(String(editPiezaCod).toUpperCase()!==cod){
+      marcarBorrado(ambitoAnidado('vestuarios',v.id,'conjuntos'), String(editPiezaCod).toUpperCase());
       (DB.usosVestuario||[]).forEach(function(u){
-        if(String(u.vestId)===String(v.id) && String(u.cod).toUpperCase()===String(editPiezaCod).toUpperCase()) u.cod = cod;
+        if(String(u.vestId)===String(v.id) && String(u.cod).toUpperCase()===String(editPiezaCod).toUpperCase()){ u.cod = cod; u._editTs = Date.now(); }
       });
     }
   } else {
-    v.conjuntos.push({ cod:cod, talla:talla, estado:estado, nota:nota, fija:fija });
+    v.conjuntos.push({ cod:cod, talla:talla, estado:estado, nota:nota, fija:fija, _editTs:Date.now() });
   }
   cerrarModal('modal-pieza');
   renderVestuario();
@@ -301,8 +313,9 @@ function eliminarPieza(){
   }).length;
   if(!confirm('¿Eliminar el conjunto '+editPiezaCod+'?'+(usos?'\n\nTiene '+usos+' registro(s) de uso que también se borrarán.':''))) return;
   v.conjuntos = (v.conjuntos||[]).filter(function(c){ return String(c.cod).toUpperCase()!==String(editPiezaCod).toUpperCase(); });
-  DB.usosVestuario = (DB.usosVestuario||[]).filter(function(u){
-    return !(String(u.vestId)===String(v.id) && String(u.cod).toUpperCase()===String(editPiezaCod).toUpperCase());
+  marcarBorrado(ambitoAnidado('vestuarios',v.id,'conjuntos'), String(editPiezaCod).toUpperCase());
+  _borrarUsosVest(function(u){
+    return String(u.vestId)===String(v.id) && String(u.cod).toUpperCase()===String(editPiezaCod).toUpperCase();
   });
   cerrarModal('modal-pieza');
   renderVestuario();
@@ -467,9 +480,11 @@ function guardarDevolucion(){
   u.devNota    = document.getElementById('dev-nota').value.trim();
   u.devPrendas = [].slice.call(document.querySelectorAll('.dev-pr-check:checked')).map(function(c){ return c.value; });
   u.devFecha   = dateStr(getHoyReal());
+  u._editTs    = Date.now();
 
   var cj = _conj(u.vestId, u.cod);
   if(cj){
+    cj._editTs = Date.now();
     if(estado==='dano')         cj.estado = 'dano';
     else if(estado==='perdida') cj.estado = 'baja';
     else if(cj.estado!=='reparacion') cj.estado = 'buena';

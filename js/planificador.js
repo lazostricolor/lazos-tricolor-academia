@@ -229,7 +229,8 @@ function guardarEventoCal(){
     titulo,fecha,
     hora: document.getElementById('ev-cal-hora').value||'',
     tipo: document.getElementById('ev-cal-tipo').value,
-    desc: document.getElementById('ev-cal-desc').value.trim()
+    desc: document.getElementById('ev-cal-desc').value.trim(),
+    _editTs: Date.now()
   };
   if(editEventoId){
     const idx = DB.planificador.findIndex(x=>x.id===editEventoId);
@@ -247,6 +248,7 @@ function guardarEventoCal(){
 function eliminarEventoCal(id){
   if(!confirm('¿Eliminar este evento?')) return;
   DB.planificador=(DB.planificador||[]).filter(e=>e.id!==id);
+  marcarBorrado('planificador',id);
   tsSeccion('planificador');
   saveBackground(); renderPlanificador(); toast('Evento eliminado');
 }
