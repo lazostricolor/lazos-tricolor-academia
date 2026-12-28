@@ -37,8 +37,8 @@ function renderAlumnos(){
   let lista=todasActivas.filter(a=>{
     if(buscar&&!a.nombre.toLowerCase().includes(buscar)) return false;
     if(cat&&a.categoria!==cat) return false;
-    if(estado==='pagado'&&!getPago(a.id,mk).pagado) return false;
-    if(estado==='pendiente'&&getPago(a.id,mk).pagado) return false;
+    if(estado==='pagado'&&!estadoMes(a,mk).pagado) return false;
+    if(estado==='pendiente'&&estadoMes(a,mk).pagado) return false;
     return true;
   });
 
@@ -83,7 +83,7 @@ function renderAlumnos(){
   // ── Gráfico de distribución por categoría ──
   const dist={}; CATS_R.forEach(c=>dist[c]=0);
   todasActivas.forEach(a=>{ if(dist[a.categoria]!==undefined) dist[a.categoria]++; });
-  const pagadasCnt=todasActivas.filter(a=>getPago(a.id,mk).pagado).length;
+  const pagadasCnt=todasActivas.filter(a=>estadoMes(a,mk).pagado).length;
   const pendCnt=todasActivas.length-pagadasCnt;
   const chartWrap=document.getElementById('alumnos-charts');
   if(chartWrap){
@@ -155,10 +155,8 @@ function tablaAlumnas(lista,mk,soloLectura){
   return`<table>
     <thead><tr><th>Alumna</th><th>Categoría</th><th>F. Ingreso</th><th>Mensualidad</th><th>Estado</th><th>Acciones</th></tr></thead>
     <tbody>${lista.map(a=>{
-      const p=getPago(a.id,mk);
-      const val=calcMensualidad(a,mk);
-      const real=p.beca?Math.floor(val/2):val;
-      const vencido=!p.pagado&&(esPasado||(hoy.getDate()>15&&mk===mesKey(hoy)));
+      const e=estadoMes(a,mk), b=badgeMes(e);
+      const vencido=!e.pagado&&(esPasado||(hoy.getDate()>15&&mk===mesKey(hoy)));
       return`<tr>
         <td><div style="display:flex;align-items:center;gap:8px;cursor:pointer" onclick="verFichaAlumna(${a.id})">
           <div class="avatar">${a.foto?`<img src="${a.foto}">`:''}${!a.foto?iniciales(a.nombre):''}</div>
@@ -169,8 +167,8 @@ function tablaAlumnas(lista,mk,soloLectura){
         </div></td>
         <td>${catBadge(a.categoria)}</td>
         <td style="font-size:12px;color:var(--muted)">${a.fechaIngreso||'—'}</td>
-        <td>${formatCOP(real)}</td>
-        <td><span class="badge ${p.pagado?'badge-paid':'badge-unpaid'}">${vencido?'<span class="led-red"></span>':''}${p.pagado?'✓ Pagado':'Pendiente'}</span>${soloLectura&&a.fechaRetiro?`<div style="font-size:11px;color:var(--muted);margin-top:4px">🚪 Retirada ${a.fechaRetiro}</div>`:''}</td>
+        <td>${formatCOP(e.valor)}</td>
+        <td><span class="badge ${b.clase}">${vencido?'<span class="led-red"></span>':''}${b.texto}</span>${soloLectura&&a.fechaRetiro?`<div style="font-size:11px;color:var(--muted);margin-top:4px">🚪 Retirada ${a.fechaRetiro}</div>`:''}</td>
         <td>
           <div style="display:flex;gap:4px">
             ${soloLectura?'':`<button class="btn btn-ghost btn-sm btn-icon" title="Editar" onclick="abrirModalAlumna(${a.id})">✏️</button>`}
@@ -364,20 +362,21 @@ function verHistorialPagos(id){
   const a=DB.alumnos.find(x=>x.id===id)||DB.alumnosRetirados.find(x=>x.id===id);
   if(!a) return;
   document.getElementById('modal-hist-title').textContent=`Pagos — ${a.nombre}`;
-  const mks=Object.keys(DB.pagos[id]||{}).sort().reverse();
+  // Meses marcados y también los cubiertos con abonos, que no dejan registro en DB.pagos
+  const conAbono=[...new Set(ecListarAbonos(id).map(x=>x.fecha.substring(0,4)))]
+    .flatMap(y=>ecCalcularEstado(id,y).meses.filter(m=>m.aplicaciones.length).map(m=>m.mk));
+  const mks=[...new Set(Object.keys(DB.pagos[id]||{}).concat(conAbono))].sort().reverse();
   let html='';
   if(!mks.length){ html='<p style="color:var(--muted);text-align:center">Sin registros de pago</p>'; }
   else {
     html=mks.map(mk=>{
-      const p=DB.pagos[id][mk];
-      const val=calcMensualidad(a,mk);
-      const real=p.beca?Math.floor(val/2):val;
+      const e=estadoMes(a,mk), b=badgeMes(e);
       return`<div class="hist-item">
-        <div><div style="font-weight:600">${mesLabel(mk)}</div><div style="font-size:11px;color:var(--muted)">${p.beca?'½ Beca aplicada':''} ${a.familiar?'· Familiar':''}</div></div>
+        <div><div style="font-weight:600">${mesLabel(mk)}</div><div style="font-size:11px;color:var(--muted)">${e.beca?'½ Beca aplicada':''} ${a.familiar?'· Familiar':''}</div></div>
         <div style="text-align:right">
-          <div style="font-weight:700">${formatCOP(real)}</div>
-          <span class="badge ${p.pagado?'badge-paid':'badge-unpaid'}">${p.pagado?'✓ Pagado':'Pendiente'}</span>
-          ${p.fechaPago?`<div style="font-size:10px;color:var(--muted)">${p.fechaPago}</div>`:''}
+          <div style="font-weight:700">${formatCOP(e.valor)}</div>
+          <span class="badge ${b.clase}">${b.texto}</span>
+          ${e.fechaPago?`<div style="font-size:10px;color:var(--muted)">${e.fechaPago}</div>`:''}
         </div>
       </div>`;
     }).join('');

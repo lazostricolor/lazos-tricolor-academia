@@ -34,11 +34,11 @@ function generarRecibo(alumnaId){
 
   const mk = mesSec.pagos;                 // el mes que se está viendo
   const p = getPago(a.id, mk);
-  const base = calcMensualidad(a, mk);
-  const monto = p.beca ? Math.floor(base/2) : base;
+  const e = estadoMes(a, mk);              // cuenta también los abonos
+  const monto = e.valor;
 
-  if(!p.pagado){
-    if(!confirm('Esta mensualidad de '+mesLabel(mk)+' aún figura como PENDIENTE.\n\n¿Generar el recibo de todos modos?')) return;
+  if(!e.pagado){
+    if(!confirm('Esta mensualidad de '+mesLabel(mk)+' aún figura como '+(e.abonado?'ABONO PARCIAL (debe '+formatCOP(e.saldo)+')':'PENDIENTE')+'.\n\n¿Generar el recibo de todos modos?')) return;
   }
 
   // Nombre del acudiente: el representante, o la propia alumna si no hay
@@ -58,7 +58,7 @@ function generarRecibo(alumnaId){
 
   const hoy = getHoyReal();
   const fechaEmision = hoy.toLocaleDateString('es-CO',{day:'2-digit',month:'long',year:'numeric'});
-  const fechaPago = p.fechaPago || dateStr(hoy);
+  const fechaPago = e.fechaPago || dateStr(hoy);
 
   // Construir el ticket
   const cont = document.getElementById('recibo-canvas-wrap');
@@ -91,6 +91,7 @@ function generarRecibo(alumnaId){
       + _reciboLinea('Categoría', a.categoria?catNombre(a.categoria):'—')
       + _reciboLinea('Concepto', 'Mensualidad '+mesLabel(mk))
       + _reciboLinea('Fecha de pago', fechaPago)
+      + (e.abonado && !e.pagado ? _reciboLinea('Abonado', formatCOP(e.abonado)) + _reciboLinea('Saldo', formatCOP(e.saldo)) : '')
     + '</div>'
     // Monto
     + '<div style="border-top:2px dashed #c8cede;border-bottom:2px dashed #c8cede;margin:14px 0;padding:12px 0;display:flex;justify-content:space-between;align-items:center">'
@@ -98,9 +99,9 @@ function generarRecibo(alumnaId){
       + '<span style="font-size:22px;font-weight:900;color:#2b3a8c">'+formatCOP(monto)+'</span>'
     + '</div>'
     // Sello PAGADO
-    + (p.pagado
+    + (e.pagado
         ? '<div style="text-align:center;margin:10px 0"><span style="display:inline-block;border:3px solid #1aa053;color:#1aa053;font-size:22px;font-weight:900;letter-spacing:3px;padding:6px 24px;border-radius:8px;transform:rotate(-5deg)">PAGADO</span></div>'
-        : '<div style="text-align:center;margin:10px 0"><span style="display:inline-block;border:3px solid #c03221;color:#c03221;font-size:20px;font-weight:900;letter-spacing:2px;padding:6px 20px;border-radius:8px;transform:rotate(-5deg)">PENDIENTE</span></div>')
+        : '<div style="text-align:center;margin:10px 0"><span style="display:inline-block;border:3px solid #c03221;color:#c03221;font-size:20px;font-weight:900;letter-spacing:2px;padding:6px 20px;border-radius:8px;transform:rotate(-5deg)">'+(e.abonado?'ABONO PARCIAL':'PENDIENTE')+'</span></div>')
     // Pie
     + '<div style="text-align:center;margin-top:16px;font-size:9px;color:#999;line-height:1.6">'
       + 'Emitido el '+fechaEmision+'<br>'

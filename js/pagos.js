@@ -20,31 +20,32 @@ function renderPagos(){
   let totalRec=0,totalProy=0;
 
   let rows=activas.map(a=>{
-    const p=getPago(a.id,mk);
-    const base=calcMensualidad(a,mk);
-    const real=p.beca?Math.floor(base/2):base;
-    const vencido=!p.pagado&&(esPasado||(hoy.getDate()>15&&mk===mesKey(hoy)));
-    totalProy+=real;
-    if(p.pagado) totalRec+=real;
-    else if(a.telefono) pendientesWA.push(a);
+    const e=estadoMes(a,mk), b=badgeMes(e);
+    const vencido=!e.pagado&&(esPasado||(hoy.getDate()>15&&mk===mesKey(hoy)));
+    totalProy+=e.valor;
+    totalRec+=e.abonado;
+    if(!e.pagado&&a.telefono) pendientesWA.push(a);
     return`<tr class="pago-row${vencido?' vencido':''}">
       <td><div style="display:flex;align-items:center;gap:8px"><div class="avatar">${a.foto?`<img src="${a.foto}">`:''}${!a.foto?iniciales(a.nombre):''}</div>${esc(a.nombre)}</div></td>
       <td>${catBadge(a.categoria)}</td>
-      <td>${formatCOP(base)}</td>
+      <td>${formatCOP(e.base)}</td>
       <td style="text-align:center">
-        <input type="checkbox" ${p.beca?'checked':''} onchange="toggleBeca(${a.id},'${mk}',this.checked)" style="accent-color:var(--col);cursor:pointer">
+        <input type="checkbox" ${e.beca?'checked':''} onchange="toggleBeca(${a.id},'${mk}',this.checked)" style="accent-color:var(--col);cursor:pointer">
       </td>
       <td style="text-align:center">${a.familiar?'<span style="color:var(--col)">✓</span>':'—'}</td>
-      <td style="font-weight:700">${formatCOP(real)}</td>
-      <td><span class="badge ${p.pagado?'badge-paid':'badge-unpaid'}">${vencido?'<span class="led-red"></span>':''}${p.pagado?'✓ Pagado':'Pendiente'}</span></td>
+      <td style="font-weight:700">${formatCOP(e.valor)}${e.abonado&&!e.pagado?`<div style="font-size:11px;font-weight:400;color:var(--muted)">Abonó ${formatCOP(e.abonado)} · debe ${formatCOP(e.saldo)}</div>`:''}</td>
+      <td><span class="badge ${b.clase}">${vencido?'<span class="led-red"></span>':''}${b.texto}</span></td>
       <td>
-        ${p.pagado
+        ${e.manual
           ?`<button class="btn btn-ghost btn-sm" onclick="togglePago(${a.id},'${mk}',false)">↩ Revertir</button>`
+          // Con abonos no se ofrece "Marcar Pagado": el abono pasaría a cubrir otro mes y se contaría dos veces
+          :e.abonado
+          ?`<button class="btn btn-ghost btn-sm" onclick="abrirEstadoCuenta(${a.id})">💵 Ver abonos</button>`
           :`<button class="btn btn-primary btn-sm" onclick="togglePago(${a.id},'${mk}',true)">✓ Marcar Pagado</button>`
         }
         <button class="btn btn-ghost btn-sm btn-icon" title="Estado de cuenta anual" onclick="abrirEstadoCuenta(${a.id})">📄</button>
         <button class="btn btn-ghost btn-sm btn-icon" title="Recibo del mes (imagen)" onclick="generarRecibo(${a.id})">🧾</button>
-        ${!p.pagado&&a.telefono?`<a href="https://wa.me/57${a.telefono.replace(/\D/g,'')}?text=${encodeURIComponent(`Hola ${a.nombre.split(' ')[0]}! 👋 Te recordamos que tu mensualidad de *${mesLabel(mk)}* por *${formatCOP(real)}* está pendiente. Academia de Danzas Lazos Tricolor 💃🎭`)}" target="_blank" class="btn btn-wa btn-sm btn-icon" title="WhatsApp">📲</a>`:''}
+        ${!e.pagado&&a.telefono?`<a href="https://wa.me/57${a.telefono.replace(/\D/g,'')}?text=${encodeURIComponent(`Hola ${a.nombre.split(' ')[0]}! 👋 Te recordamos que ${e.abonado?'el saldo de ':''}tu mensualidad de *${mesLabel(mk)}* por *${formatCOP(e.saldo)}* está pendiente. Academia de Danzas Lazos Tricolor 💃🎭`)}" target="_blank" class="btn btn-wa btn-sm btn-icon" title="WhatsApp">📲</a>`:''}
       </td>
     </tr>`;
   }).join('');
@@ -79,7 +80,7 @@ function renderPagos(){
       mesesP.push(mesLabel(key).substring(0,3));
       const als=getAlumnasMes(key);
       let r=0,pr=0;
-      als.forEach(a=>{const p2=getPago(a.id,key);const v=calcMensualidad(a,key);const rv=p2.beca?Math.floor(v/2):v;pr+=rv;if(p2.pagado)r+=rv;});
+      als.forEach(a=>{const e2=estadoMes(a,key);pr+=e2.valor;r+=e2.abonado;});
       recP.push(Math.round(r/1000)); proyP.push(Math.round(pr/1000));
     }
     chartPagos.innerHTML=`<div class="chart-card"><h4>💳 Ingresos últimos 6 meses (miles $)</h4><canvas id="ch-pagos-bar" style="max-height:200px"></canvas></div>`;
@@ -132,9 +133,7 @@ function enviarRecordatoriosWA(){
   const mk=banner._mk;
   if(!pendientes.length){toast('Sin pendientes con WhatsApp','info');return;}
   const a=pendientes[0];
-  const val=calcMensualidad(a,mk);
-  const p=getPago(a.id,mk);
-  const real=p.beca?Math.floor(val/2):val;
-  const msg=`Hola ${a.nombre.split(' ')[0]}! 👋\n\nTe recordamos tu mensualidad de *${mesLabel(mk)}* por *${formatCOP(real)}* está pendiente.\n\n💃 Academia de Danzas Lazos Tricolor\n📍 Soacha, Cundinamarca`;
+  const e=estadoMes(a,mk);
+  const msg=`Hola ${a.nombre.split(' ')[0]}! 👋\n\nTe recordamos que ${e.abonado?'el saldo de ':''}tu mensualidad de *${mesLabel(mk)}* por *${formatCOP(e.saldo)}* está pendiente.\n\n💃 Academia de Danzas Lazos Tricolor\n📍 Soacha, Cundinamarca`;
   window.open(`https://wa.me/57${a.telefono.replace(/\D/g,'')}?text=${encodeURIComponent(msg)}`,'_blank');
 }

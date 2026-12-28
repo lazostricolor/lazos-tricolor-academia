@@ -86,6 +86,38 @@ function ecAniosDisponibles(id){
   return out;
 }
 
+// ===================== ESTADO DE UN MES =====================
+/* Cómo está UNA mensualidad. Es la única fuente para Mensualidades, Dashboard,
+   Finanzas, Alumnas y el recibo: antes cada una calculaba por su lado mirando
+   solo p.pagado, y un mes cubierto con abonos salía "Pendiente" en todas.
+     valor    lo que vale (con beca)      abonado  lo recibido para ese mes
+     saldo    lo que falta                pagado   true si ya no debe nada
+     manual   true si se marcó con "Marcar Pagado"
+   No guarda nada: los pagos y los abonos se quedan como están. */
+function estadoMes(a, mk){
+  const p     = getPago(a.id, mk);
+  const base  = calcMensualidad(a, mk);
+  const valor = p.beca ? Math.floor(base/2) : base;
+  const est   = !p.pagado && a.abonos ? ecCalcularEstado(a.id, mk.substring(0,4)) : null;
+  const m     = est && est.meses.find(x=>x.mk===mk);   // los meses futuros aún no se causan
+  const abonado = p.pagado ? valor : (m ? m.abonado : 0);
+  const aplicado = m && m.aplicaciones.length ? m.aplicaciones[m.aplicaciones.length-1].fecha : null;
+  return {
+    base, valor, abonado,
+    saldo:  Math.max(0, valor-abonado),
+    pagado: !!p.pagado || (abonado>0 && abonado>=valor),
+    manual: !!p.pagado,
+    beca:   !!p.beca,
+    fechaPago: p.fechaPago || aplicado
+  };
+}
+// Etiqueta del mes; `corta` para las tablas angostas
+function badgeMes(e, corta){
+  const clase = e.pagado ? 'badge-paid' : e.abonado ? 'badge-partial' : 'badge-unpaid';
+  const texto = e.pagado ? (corta?'✓':'✓ Pagado') : e.abonado ? (corta?'Abono':'Abono parcial') : (corta?'Pend.':'Pendiente');
+  return { clase, texto };
+}
+
 // ===================== MOTOR DE CÁLCULO =====================
 /* Devuelve el estado de cuenta anual completo.
    - Recorre enero..mes actual del año pedido
