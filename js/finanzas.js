@@ -15,9 +15,8 @@ function renderFinanzas(){
     ingTotal+=e.abonado; pendTotal+=e.saldo;
   });
   ingTotal+=totalOtrosIngresosMes(mk); // sumar otros ingresos del mes
-  DB.gastos=conIds(DB.gastos,_SIN_ID_VIEJOS.gastos);   // los viejos no tenían id
-  const gastosMes=DB.gastos.filter(g=>g.mes===mk);
-  const gastosTotal=gastosMes.reduce((s,g)=>s+Number(g.monto),0)+(DB.gastosV||[]).filter(g=>g.mes===mk).reduce((s,g)=>s+Number(g.monto),0);
+  const gastosMes=gastosDelMes(mk);
+  const gastosTotal=totalGastosRegistrados(mk);
   // Honorarios semana actual
   const sk=semKey(0);
   let honorSemana=0;
@@ -46,12 +45,12 @@ function renderFinanzas(){
       </div>
 
       <div class="table-card">
-        <div class="table-card-header"><h3>📉 Gastos del Mes</h3><button class="btn btn-primary btn-sm" onclick="abrirModal('modal-gasto');document.getElementById('g-concepto').dataset.mes='${mk}'">➕</button></div>
+        <div class="table-card-header"><h3>📉 Gastos del Mes</h3><button class="btn btn-primary btn-sm" onclick="abrirModalGastoV(null,'${mk}')">➕ Nuevo gasto</button></div>
         <table>
           <thead><tr><th>Concepto</th><th>Monto</th><th></th></tr></thead>
-          <tbody>${gastosMes.map((g,i)=>`
+          <tbody>${gastosMes.map(g=>`
             <tr><td style="font-size:12px">${esc(g.concepto)}</td><td style="font-size:12px">${formatCOP(Number(g.monto))}</td>
-            <td><button class="btn btn-danger btn-sm btn-icon" data-id="${esc(g.id)}" onclick="eliminarGasto(this.dataset.id)">🗑️</button></td></tr>
+            <td><button class="btn btn-ghost btn-sm btn-icon" title="Editar" data-id="${esc(g.id)}" onclick="abrirModalGastoV(this.dataset.id)">✏️</button></td></tr>
           `).join('')||'<tr><td colspan="3" style="text-align:center;color:var(--muted);font-size:12px;padding:12px">Sin gastos registrados</td></tr>'}
           </tbody>
         </table>
@@ -96,21 +95,3 @@ function renderFinanzasChart(mk){
   },120);
 }
 
-function guardarGasto(){
-  const concepto=document.getElementById('g-concepto').value.trim();
-  const monto=Number(document.getElementById('g-monto').value);
-  if(!concepto||!monto){toast('Completa los campos','err');return;}
-  const mk=mesSec.fin;
-  DB.gastos.push({id:'g_'+nuevoIdNumerico(),mes:mk,concepto,monto,_editTs:Date.now()});
-  tsSeccion('gastos');
-  cerrarModal('modal-gasto');
-  snapLocal();
-  saveAll(); renderFinanzas(); toast('Gasto registrado ✓');
-}
-function eliminarGasto(id){
-  if(!confirm2('¿Eliminar este gasto?')) return;
-  DB.gastos=DB.gastos.filter(g=>String(g.id)!==String(id));
-  marcarBorrado('gastos',id);
-  tsSeccion('gastos');
-  saveAll(); renderFinanzas(); toast('Gasto eliminado');
-}

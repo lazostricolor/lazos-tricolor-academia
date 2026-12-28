@@ -37,7 +37,7 @@ js/
   profesores.js     Profesores y honorarios
   finanzas.js       Finanzas
   presentaciones.js Presentaciones
-  gastos.js         Gastos varios
+  gastos.js         Registro único de gastos (lee también los viejos de Finanzas)
   ingresos.js       Otros ingresos
   recaudos.js       Recaudos para actividades
   rifas.js          Rifas

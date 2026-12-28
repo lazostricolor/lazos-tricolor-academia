@@ -20,7 +20,7 @@ function showSection(name){
     if(b.textContent.toLowerCase().includes(name.substring(0,5))) b.classList.add('active');
   });
   activeSection=name;
-  const titles={dashboard:'Dashboard',alumnos:'Alumnas',pagos:'Mensualidades',asistencias:'Asistencias',profesores:'Profesores',finanzas:'Finanzas',presentaciones:'Presentaciones',archivo:'Archivo',config:'Configuración',preinscripciones:'📥 Preinscripciones',planificador:'📅 Planificador',gastos:'🧾 Gastos Varios',ingresos:'💰 Otros Ingresos',recaudos:'🎯 Recaudos',rifas:'🎟️ Rifas',encuestas:'📊 Encuesta 2026'};
+  const titles={dashboard:'Dashboard',alumnos:'Alumnas',pagos:'Mensualidades',asistencias:'Asistencias',profesores:'Profesores',finanzas:'Finanzas',presentaciones:'Presentaciones',archivo:'Archivo',config:'Configuración',preinscripciones:'📥 Preinscripciones',planificador:'📅 Planificador',gastos:'🧾 Gastos',ingresos:'💰 Otros Ingresos',recaudos:'🎯 Recaudos',rifas:'🎟️ Rifas',encuestas:'📊 Encuesta 2026'};
   document.getElementById('header-title').innerHTML=titles[name]||name;
   closeSidebar();
   renderSection(name);

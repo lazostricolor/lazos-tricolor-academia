@@ -275,7 +275,7 @@ function renderDashCharts(mk,activas){
     otrosIngBar.push(Math.round(otros/1000));
     proyectadosBar.push(Math.round(proy/1000));
     const hon=honorariosMes(key);
-    const var_=(DB.gastosV||[]).filter(g=>g.mes===key).reduce((s,g)=>s+Number(g.monto),0);
+    const var_=totalGastosRegistrados(key);
     honorariosBar.push(Math.round(hon/1000));
     variosBar.push(Math.round(var_/1000));
   }
@@ -358,7 +358,7 @@ function renderDashCharts(mk,activas){
     if(elG) elG._ch=new Chart(elG,{type:'bar',
       data:{labels:mesesBar,datasets:[
         {label:'Profesores',data:honorariosBar,backgroundColor:'rgba(58,87,232,.75)',borderRadius:0,borderSkipped:false,stack:'g'},
-        {label:'Gastos Varios',data:variosBar,backgroundColor:'rgba(176,16,32,.7)',borderRadius:4,borderSkipped:false,stack:'g'}
+        {label:'Gastos',data:variosBar,backgroundColor:'rgba(176,16,32,.7)',borderRadius:4,borderSkipped:false,stack:'g'}
       ]},
       options:{responsive:true,maintainAspectRatio:false,plugins:{legend:baseLegend},
         scales:{

@@ -270,10 +270,7 @@ function honorariosMes(mk){
 }
 
 
-// ── Total gastos del mes (honorarios + gastos varios) ──
+// ── Total gastos del mes (honorarios + gastos registrados) ──
 function totalGastosMes(mk){
-  const gastosFinanzas=(DB.gastos||[]).filter(g=>g.mes===mk).reduce((s,g)=>s+Number(g.monto),0);
-  const varios=(DB.gastosV||[]).filter(g=>g.mes===mk).reduce((s,g)=>s+Number(g.monto),0);
-  const honor=honorariosMes(mk);
-  return gastosFinanzas+varios+honor;
+  return totalGastosRegistrados(mk)+honorariosMes(mk);
 }
