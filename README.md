@@ -21,7 +21,9 @@ Configuración (una sola vez):
 ```
 index.html          Entrada del sitio: redirige al panel (o a Coreografías con #c=)
 admin.html          Panel: login, sidebar, secciones y modales
-styles.css          Todos los estilos
+styles.css          Todos los estilos (menos el menú)
+menu.css            Aspecto del menú izquierdo (admin, sudaderas y rumba)
+rumba.html          Rumba. La administración la ve dentro del panel; el profesor, sola
 js/
   state.js          Constantes (precios, categorías, URLs) y el objeto DB
   utils.js          Fechas, formato COP, toast, helpers de modales, reloj
@@ -29,6 +31,7 @@ js/
   auth.js           Login con Google (Firebase Auth) y token para Firestore
   merge.js          ⚠️ NÚCLEO CRÍTICO — mergeDB y fusión por id (probado con npm test)
   firebase.js       ⚠️ NÚCLEO CRÍTICO — sync, guardado con control de versión, snapshots
+  menu.js           Opciones del menú izquierdo: se cambian aquí y salen en admin.html y rumba.html
   navegacion.js     Cambio de sección y navegación de meses
   dashboard.js      Dashboard
   alumnos.js        Alumnas

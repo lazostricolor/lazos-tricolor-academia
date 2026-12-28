@@ -3,22 +3,14 @@
    Sidebar, cambio de sección y navegación de meses
    Academia de Danzas Lazos Tricolor — Soacha, Cundinamarca
 
-   CAMBIO EN ESTA VERSIÓN
-   Se agregó al final el bloque "IR A SECCIÓN POR URL", que permite
-   abrir el panel directamente en una sección usando admin.html#pagos.
-   Lo usa el menú izquierdo de panel-sudaderas.html para volver al
-   panel principal y caer donde corresponde.
-   Nada más cambió: todas las funciones anteriores quedan idénticas.
+   Las opciones del menú izquierdo están en menu.js.
 ═══════════════════════════════════════════════════════════ */
 
 // ===================== NAVEGACION =====================
 function showSection(name){
   document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
-  document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
   document.getElementById('sec-'+name).classList.add('active');
-  document.querySelectorAll('.nav-item').forEach(b=>{
-    if(b.textContent.toLowerCase().includes(name.substring(0,5))) b.classList.add('active');
-  });
+  marcarMenu(name);   // menu.js
   activeSection=name;
   const titles={dashboard:'Dashboard',alumnos:'Alumnas',pagos:'Mensualidades',asistencias:'Asistencias',profesores:'Profesores',finanzas:'Finanzas',presentaciones:'Presentaciones',archivo:'Archivo',config:'Configuración',preinscripciones:'📥 Preinscripciones',planificador:'📅 Planificador',gastos:'🧾 Gastos',ingresos:'💰 Otros Ingresos',recaudos:'🎯 Recaudos',rifas:'🎟️ Rifas',encuestas:'📊 Encuesta 2026'};
   document.getElementById('header-title').innerHTML=titles[name]||name;
@@ -48,14 +40,8 @@ function renderSection(name){
   else if(name==='preinscripciones'){ cargarPreinscripciones(); }
   else if(name==='encuestas'){ renderEncuestas(); }
 }
-function toggleSidebar(){
-  document.getElementById('sidebar').classList.toggle('open');
-  document.getElementById('overlay').classList.toggle('show');
-}
-function closeSidebar(){
-  document.getElementById('sidebar').classList.remove('open');
-  document.getElementById('overlay').classList.remove('show');
-}
+// Opciones del menú: js/menu.js
+pintarMenu('dashboard', o => { if(o.sec) showSection(o.sec); else location.href = o.url; });
 
 // ===================== CAMBIAR MES =====================
 function cambiarMes(seccion,delta){
@@ -79,8 +65,8 @@ function cambiarSemana(d){ semanaOfs+=d; renderProfesores(); }
 /* Abre una sección concreta cuando se llega con hash en la dirección.
    Ejemplo: admin.html#pagos  →  entra directo a Mensualidades.
 
-   Lo usa el menú izquierdo de panel-sudaderas.html para volver al panel
-   y caer en la sección correcta en vez de siempre en el Dashboard.
+   Lo usa el menú izquierdo de panel-sudaderas.html y rumba.html para volver
+   al panel y caer en la sección correcta en vez de siempre en el Dashboard.
 
    Es completamente pasivo: si la URL no trae hash, no ejecuta nada.
    No toca datos, ni Firebase, ni el guardado.                          */
@@ -89,9 +75,7 @@ function irSeccionDesdeURL(){
   if(!destino) return;
 
   // Solo secciones conocidas — evita llamar showSection con basura
-  var validas = ['dashboard','alumnos','pagos','asistencias','profesores','recaudos',
-                 'rifas','ingresos','gastos','finanzas','presentaciones',
-                 'preinscripciones','planificador','archivo','config','encuestas'];
+  var validas = seccionesDelMenu();
   if(validas.indexOf(destino) === -1) return;
 
   var intentos = 0;

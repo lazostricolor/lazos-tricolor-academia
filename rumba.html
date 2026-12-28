@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="menu.css">
 <style>
 /* ── Tokens: los mismos colores del panel principal ── */
 :root{
@@ -14,17 +15,18 @@
   --banda:#3a57e8; --fondo:#f0f2f5; --sup:#ffffff; --sup2:#f8f9fb; --tinta:#232d42; --suave:#6b7489; --linea:#e6e9ef;
   --sol:#F4B400; --solTinta:#3A2A00; --rojo:#c03221; --rojo-lt:#fbeae8; --verde:#1aa053; --verde-lt:#e8f5ee; --gris:#8a92a6;
   --serie:#3a57e8; --sombra:0 0 20px rgba(58,87,232,.08); --r:12px;
+  --titulos:'Bricolage Grotesque',system-ui,sans-serif;
   font-family:'Atkinson Hyperlegible',system-ui,sans-serif; color-scheme:light;
 }
 @media (prefers-color-scheme:dark){
-  :root{ --primary:#7d93ff; --primary-lt:#252f63; --primary-dk:#9aabff; --banda:#5b74f5;
+  :root:not(.en-panel){ --primary:#7d93ff; --primary-lt:#252f63; --primary-dk:#9aabff; --banda:#5b74f5;
     --fondo:#0f1324; --sup:#171c33; --sup2:#1d2340; --tinta:#eef1fa; --suave:#a7aec6; --linea:#2a3150;
     --rojo:#f06272; --rojo-lt:#3a1d27; --verde:#4cc27e; --verde-lt:#173326; --gris:#9aa2be;
     --serie:#8fa2f0; --sombra:none; color-scheme:dark; }
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--fondo);color:var(--tinta);font-size:15px;line-height:1.45}
-h1,h2,h3{font-family:'Bricolage Grotesque',system-ui,sans-serif;margin:0;line-height:1.1}
+h1,h2,h3{font-family:var(--titulos);margin:0;line-height:1.1}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--sol);outline-offset:2px}
@@ -43,7 +45,6 @@ button{cursor:pointer}
 .menu .tab[aria-selected="true"]::before{content:"";position:absolute;left:-10px;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:var(--primary)}
 .ico{width:22px;text-align:center;font-size:1.05rem}
 .lat-pie{padding:12px 10px 16px;border-top:1px solid var(--linea);display:grid;gap:8px}
-.lat-link{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;color:var(--primary);font-weight:700;text-decoration:none;background:var(--primary-lt)}
 .lat-salir{width:100%;border:0;border-radius:8px;padding:10px 12px;font-weight:700;background:var(--rojo-lt);color:var(--rojo)}
 
 .cuerpo{min-width:0;display:flex;flex-direction:column}
@@ -54,7 +55,7 @@ button{cursor:pointer}
 .sub{color:var(--suave);font-size:.88rem;margin-top:2px}
 .clase{margin-left:auto;display:flex;align-items:center;gap:12px;background:var(--sup2);border:1px solid var(--linea);border-radius:999px;padding:5px 14px 5px 6px}
 .dias{display:flex;gap:5px}
-.dia{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--linea);font-family:'Bricolage Grotesque';font-weight:800;font-size:.9rem;color:var(--suave);background:var(--sup)}
+.dia{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--linea);font-family:var(--titulos);font-weight:800;font-size:.9rem;color:var(--suave);background:var(--sup)}
 .dia.hoy{background:var(--sol);border-color:var(--sol);color:var(--solTinta)}
 .horario{font-size:.88rem;font-weight:700;white-space:nowrap}
 .usuario{font-size:.82rem;color:var(--suave);text-align:right;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -120,7 +121,7 @@ textarea{background:var(--sup);border:1.5px solid var(--linea);border-radius:10p
 .totales{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
 .total{background:var(--sup);border:1px solid var(--linea);border-radius:var(--r);padding:14px 16px;box-shadow:var(--sombra)}
 .total span{display:block;color:var(--suave);font-size:.85rem}
-.total strong{font-family:'Bricolage Grotesque';font-weight:800;font-size:1.45rem}
+.total strong{font-family:var(--titulos);font-weight:800;font-size:1.45rem}
 .total.efe{border-top:4px solid var(--sol)} .total.tra{border-top:4px solid var(--serie)}
 .pago{background:var(--sup);border:1px solid var(--linea);border-radius:10px;padding:12px 14px;display:flex;justify-content:space-between;gap:10px;align-items:center;box-shadow:var(--sombra)}
 .pago.anulado .p-monto,.pago.anulado .p-nom{text-decoration:line-through;color:var(--gris)}
@@ -136,13 +137,13 @@ textarea{background:var(--sup);border:1.5px solid var(--linea);border-radius:10p
 .kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:16px}
 .kpis.k5{grid-template-columns:repeat(5,minmax(0,1fr))}
 .es-profe .solo-admin{display:none!important}
-.sem-label{font-family:'Bricolage Grotesque';font-size:1.1rem;min-width:190px;text-align:center}
+.sem-label{font-family:var(--titulos);font-size:1.1rem;min-width:190px;text-align:center}
 .aviso-sem{background:var(--sol);color:var(--solTinta);border-radius:var(--r);padding:12px 16px;margin-bottom:16px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-weight:700}
 .cruce-sem{border-radius:var(--r);padding:16px 18px;margin-bottom:16px;font-weight:700;font-size:1.1rem;background:var(--primary-lt);color:var(--primary);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .cruce-sem small{display:block;font-weight:400;font-size:.85rem;color:var(--suave)}
 .mes-card{background:var(--sup);border:1px solid var(--linea);border-left:5px solid var(--verde);border-radius:var(--r);padding:16px 18px;margin-bottom:16px;box-shadow:var(--sombra)}
 .mes-card span{color:var(--suave);font-size:.85rem;font-weight:700}
-.mes-card strong{display:block;font-family:'Bricolage Grotesque';font-weight:800;font-size:2rem;line-height:1.1;margin:2px 0}
+.mes-card strong{display:block;font-family:var(--titulos);font-weight:800;font-size:2rem;line-height:1.1;margin:2px 0}
 .mes-card small{color:var(--suave)}
 .puntos{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
 .punto{font-size:.74rem;font-weight:700;border-radius:999px;padding:1px 8px;background:var(--sup2);border:1px solid var(--linea);color:var(--suave)}
@@ -152,7 +153,7 @@ textarea{background:var(--sup);border:1.5px solid var(--linea);border-radius:10p
 .asis.esp{border-color:var(--sol);background:color-mix(in srgb,var(--sol) 12%,var(--sup));cursor:default}
 .kpi{background:var(--sup);border:1px solid var(--linea);border-radius:var(--r);padding:16px;box-shadow:var(--sombra)}
 .kpi span{display:block;color:var(--suave);font-size:.84rem;font-weight:700}
-.kpi strong{display:block;font-family:'Bricolage Grotesque';font-weight:800;font-size:1.75rem;line-height:1.15;margin-top:4px}
+.kpi strong{display:block;font-family:var(--titulos);font-weight:800;font-size:1.75rem;line-height:1.15;margin-top:4px}
 .kpi strong.rojo{color:var(--rojo)} .kpi strong.verde{color:var(--verde)}
 .kpi small{display:block;color:var(--suave);font-size:.78rem;margin-top:2px}
 .graficos{display:grid;grid-template-columns:2fr 1fr;gap:12px}
@@ -166,7 +167,7 @@ h3.seccion{font-size:1.15rem;margin:0}
 .cuentas-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:start}
 .mano{background:var(--sol);color:var(--solTinta);border-radius:var(--r);padding:18px 22px;margin-bottom:16px}
 .mano span{font-size:.95rem}
-.mano strong{display:block;font-family:'Bricolage Grotesque';font-weight:800;font-size:clamp(2.2rem,5vw,3rem);line-height:1.05;margin-top:2px}
+.mano strong{display:block;font-family:var(--titulos);font-weight:800;font-size:clamp(2.2rem,5vw,3rem);line-height:1.05;margin-top:2px}
 .caja{background:var(--sup);border:1px solid var(--linea);border-radius:var(--r);padding:18px;box-shadow:var(--sombra)}
 .caja h2{font-size:1.25rem;margin-bottom:14px}
 .campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
@@ -279,6 +280,37 @@ dialog::backdrop{background:rgba(15,20,45,.55)}
   .usuario #usuarioEmail{display:none}
 }
 @media (prefers-reduced-motion:reduce){ #toast{transition:none} }
+
+/* ── Dentro del panel (solo administración) ──
+   html.en-panel lo pone RA.mostrarApp(). Muestra el menú izquierdo del panel
+   (js/menu.js + menu.css) y las secciones de rumba pasan a pestañas arriba.
+   El profesor no recibe la clase ni el menú: ve su pantalla de siempre. */
+.en-panel{ --titulos:Arial,Helvetica,sans-serif; font-family:var(--titulos);
+  --border:#e9ecef; --text:#232d42; --text2:#8a92a6; --danger:#c03221; --danger-lt:#fbeae8; --r2:6px; --shadow-sm:0 2px 8px rgba(0,0,0,.06); }
+.en-panel .shell{display:flex;flex-direction:column;margin-left:260px}
+.en-panel .cuerpo{display:contents}
+.en-panel .barra-sup{order:0;min-height:64px;padding:8px 24px}
+.en-panel .sup-titulo h1{font-size:1.15rem}
+.en-panel .sup-logo,.en-panel .lat-logo,.en-panel .lat-pie,.en-panel .menu-sec,.en-panel #btnSalir{display:none}
+.en-panel .lateral{order:1;position:static;height:auto;border-right:0;border-bottom:1px solid var(--linea)}
+.en-panel .menu{flex-direction:row;padding:0 16px;gap:4px;overflow-x:auto}
+.en-panel .menu .tab{width:auto;padding:12px 14px;border-radius:0;gap:8px;white-space:nowrap}
+.en-panel .menu .tab[aria-selected="true"]{background:none}
+.en-panel .menu .tab[aria-selected="true"]::before{left:0;right:0;top:auto;bottom:0;width:auto;height:3px;border-radius:3px 3px 0 0}
+.en-panel .cuerpo main{order:2}
+#sidebar .sidebar-logo{padding:14px 16px;display:block;text-align:center}
+#sidebar .sidebar-logo img{max-width:180px;margin:0 auto 6px}
+#sidebar .sidebar-logo p{font-size:10px;color:#94a3b8;margin:4px 0 0}
+@media (max-width:900px){
+  .en-panel .shell{display:block;margin-left:0}
+  .en-panel .lateral{display:none}
+  .en-panel .barra-sup{position:sticky;padding:6px 14px;gap:4px 10px}
+  .en-panel .sup-titulo{order:0;flex:1 1 0}
+  .en-panel .clase{order:0;margin-left:auto}
+  .en-panel .usuario,.en-panel .sub{display:none}
+  .en-panel .sup-titulo h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+@media (max-width:520px){ .en-panel .horario{display:none} .en-panel .clase{padding:4px} }
 </style>
 </head>
 <body>
@@ -294,6 +326,14 @@ dialog::backdrop{background:rgba(15,20,45,.55)}
   </div>
 </section>
 
+<!-- Menú del panel: solo lo ve la administración. Lo pinta js/menu.js -->
+<div id="overlay" onclick="closeSidebar()"></div>
+<nav id="sidebar" aria-label="Menú del panel" hidden>
+  <div class="sidebar-logo"><img src="logo.png" alt="Lazos Tricolor"><p>Soacha, Cundinamarca 🇨🇴🇻🇪</p></div>
+  <div class="sidebar-nav" id="menu-panel"></div>
+  <div class="sidebar-footer"><button id="btnCerrarSesion" class="btn-salir" type="button">🚪 Cerrar Sesión</button></div>
+</nav>
+
 <div id="app" class="shell" hidden>
   <aside class="lateral">
     <div class="lat-logo"><img src="logo.png" alt="Academia de Danzas Lazos Tricolor"></div>
@@ -307,13 +347,13 @@ dialog::backdrop{background:rgba(15,20,45,.55)}
       <button class="tab" role="tab" data-tab="cuentas" aria-selected="false"><span class="ico">🤝</span>Cuentas</button>
     </nav>
     <div class="lat-pie">
-      <a id="lnkPanel" class="lat-link" href="admin.html" hidden><span class="ico">🏠</span>Panel principal</a>
       <button class="lat-salir" type="button" onclick="document.getElementById('btnSalir').click()">Cerrar sesión</button>
     </div>
   </aside>
 
   <div class="cuerpo">
     <header class="barra-sup">
+      <button id="menu-toggle" type="button" aria-label="Abrir menú del panel" onclick="toggleSidebar()" hidden>☰</button>
       <img class="sup-logo" src="logo.png" alt="Lazos Tricolor">
       <div class="sup-titulo">
         <h1 id="tituloSec">Alumnas</h1>
@@ -531,9 +571,23 @@ dialog::backdrop{background:rgba(15,20,45,.55)}
   </div>
 </dialog>
 
+<!-- Cambio de cuenta para volver al panel -->
+<dialog id="dlgCuenta" aria-labelledby="dlgCuentaTitulo">
+  <div class="dlg">
+    <h2 id="dlgCuentaTitulo">Abrir el panel</h2>
+    <p style="margin:0">Estás en Rumba con <b id="ctaActual"></b>. El resto del panel solo abre con <b id="ctaPanel"></b>.</p>
+    <div class="error" id="ctaError" role="alert"></div>
+    <div class="pie">
+      <button class="btn" type="button" data-cerrar="dlgCuenta">Seguir en Rumba</button>
+      <button class="btn prim" type="button" id="btnCambiarCuenta">Cambiar de cuenta</button>
+    </div>
+  </div>
+</dialog>
+
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="js/menu.js"></script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
@@ -549,6 +603,7 @@ const RUMBA_CONFIG = {
     projectId:  'lazos-tricolor-academia'
   },
   admins:     ['alfredomariara@gmail.com', 'academialazostricolor@gmail.com'], // ven todo y cruzan cuentas
+  cuentaPanel: 'academialazostricolor@gmail.com', // la única que abre admin.html (ADMIN_EMAIL en js/state.js)
   profesores: ['zmora0211@gmail.com'],  // Sebastián Mora: solo rumba (alumnas y pagos)
   profesorNombre: 'Sebastián Mora',
   honorarioSemanal: 100000,
@@ -1255,22 +1310,51 @@ const RA = {
   },
   mostrarLogin() {
     RS.rol = null; RD.parar();
+    RA.ponerMenu(false);
     $('app').hidden = true; $('usuario').hidden = true; $('vistaLogin').hidden = false;
     $('loginAviso').textContent = RA.aviso;
   },
   mostrarApp() {
     $('vistaLogin').hidden = true; $('app').hidden = false; $('usuario').hidden = false;
     $('usuarioEmail').textContent = RS.email + (RS.rol === 'admin' ? ' (administrador)' : ' (profesor)');
-    $('lnkPanel').hidden = RS.rol !== 'admin';
+    RA.ponerMenu(RS.rol === 'admin');
     document.body.classList.toggle('es-profe', RS.rol !== 'admin');
     if (!RS.asisFecha) RAS.cambiarFecha(RAS.fechaSugerida());
     RA.tab(RS.tab);
+  },
+  /* Menú del panel: se pinta solo para la administración; al profesor ni se le escribe en la página */
+  ponerMenu(si) {
+    document.documentElement.classList.toggle('en-panel', si);
+    $('sidebar').hidden = !si; $('menu-toggle').hidden = !si;
+    closeSidebar();
+    if (si) pintarMenu('rumba.html', RA.irAlPanel); else $('menu-panel').innerHTML = '';
+  },
+  irAlPanel(opcion) {
+    closeSidebar();
+    if (opcion.url === 'rumba.html') return RA.tab('resumen');
+    RA.destino = opcion.url || 'admin.html#' + opcion.sec;
+    if (RS.email === RUMBA_CONFIG.cuentaPanel) { location.href = RA.destino; return; }
+    $('ctaActual').textContent = RS.email; $('ctaPanel').textContent = RUMBA_CONFIG.cuentaPanel;
+    $('ctaError').textContent = '';
+    $('dlgCuenta').showModal();
+  },
+  async cambiarCuenta() {
+    $('ctaError').textContent = '';
+    const prov = new GoogleAuthProvider(); prov.setCustomParameters({ prompt: 'select_account', login_hint: RUMBA_CONFIG.cuentaPanel });
+    try {
+      const { user } = await signInWithPopup(auth, prov);
+      if ((user.email || '').toLowerCase() === RUMBA_CONFIG.cuentaPanel) { location.href = RA.destino; return; }
+      $('ctaActual').textContent = user.email;
+      $('ctaError').textContent = 'Elegiste otra cuenta. Elige ' + RUMBA_CONFIG.cuentaPanel + '.';
+    } catch (e) {
+      if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') $('ctaError').textContent = 'No se pudo cambiar de cuenta. Intenta de nuevo.';
+    }
   },
   tab(nombre) {
     RS.tab = nombre;
     document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === nombre)));
     ['resumen', 'alumnas', 'asistencia', 'semana', 'pagos', 'cuentas'].forEach(t => { $('tab-' + t).hidden = t !== nombre; });
-    $('tituloSec').textContent = { resumen: 'Resumen', alumnas: 'Alumnas', asistencia: 'Asistencia', semana: 'Semana', pagos: 'Pagos', cuentas: 'Cuentas' }[nombre];
+    $('tituloSec').textContent = (RS.rol === 'admin' ? 'Rumba · ' : '') + { resumen: 'Resumen', alumnas: 'Alumnas', asistencia: 'Asistencia', semana: 'Semana', pagos: 'Pagos', cuentas: 'Cuentas' }[nombre];
     window.scrollTo(0, 0);
     if (nombre === 'resumen' && RS.rol) RG.pintar();
   },
@@ -1469,6 +1553,10 @@ RUI.opcionesPlan('pgPlan', 'pgPlan', true);
 
 $('btnEntrar').addEventListener('click', RA.entrar);
 $('btnSalir').addEventListener('click', () => signOut(auth));
+$('btnCerrarSesion').addEventListener('click', () => signOut(auth));
+$('btnCambiarCuenta').addEventListener('click', RA.cambiarCuenta);
+// El navegador pregunta antes de salir de Rumba si hay asistencia marcada sin guardar
+addEventListener('beforeunload', e => { if (RS.asisSucio) e.preventDefault(); });
 document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => RA.tab(b.dataset.tab)));
 $('buscar').addEventListener('input', RUI.alumnas);
 $('verRetiradas').addEventListener('change', RUI.alumnas);
