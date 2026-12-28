@@ -31,7 +31,7 @@ js/
   auth.js           Login con Google (Firebase Auth) y token para Firestore
   merge.js          ⚠️ NÚCLEO CRÍTICO — mergeDB y fusión por id (probado con npm test)
   firebase.js       ⚠️ NÚCLEO CRÍTICO — sync, guardado con control de versión, snapshots
-  menu.js           Opciones del menú izquierdo: se cambian aquí y salen en admin.html y rumba.html
+  menu.js           Opciones del menú izquierdo: se cambian aquí y salen en admin.html, panel-sudaderas.html y rumba.html
   navegacion.js     Cambio de sección y navegación de meses
   dashboard.js      Dashboard
   alumnos.js        Alumnas

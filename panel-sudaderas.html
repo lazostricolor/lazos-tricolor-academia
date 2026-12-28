@@ -160,7 +160,7 @@
 </div>
 
 <!-- ══════════════ PANEL ══════════════ -->
-<div id="overlay" onclick="sudCerrarMenu()"></div>
+<div id="overlay" onclick="closeSidebar()"></div>
 
 <!-- Se oculta con visibility, igual que admin.html: así no se pisa
      el display que styles.css le asigne al layout. -->
@@ -172,29 +172,7 @@
       <h2 style="font-size:15px;margin:0">💃 Lazos Tricolor</h2>
       <p style="font-size:10px;color:#94a3b8;margin-top:4px">Soacha, Cundinamarca 🇨🇴🇻🇪</p>
     </div>
-    <div class="sidebar-nav">
-      <div class="nav-section">Principal</div>
-      <button class="nav-item" onclick="sudIr('dashboard')"><span class="nav-icon">📊</span>Dashboard</button>
-      <button class="nav-item" onclick="sudIr('alumnos')"><span class="nav-icon">🎓</span>Alumnas</button>
-      <button class="nav-item" onclick="sudIr('pagos')"><span class="nav-icon">💳</span>Mensualidades</button>
-      <button class="nav-item" onclick="sudIr('asistencias')"><span class="nav-icon">📋</span>Asistencias</button>
-      <div class="nav-section">Gestión</div>
-      <button class="nav-item" onclick="sudIr('profesores')"><span class="nav-icon">👨‍🏫</span>Profesores</button>
-      <button class="nav-item" onclick="sudIr('recaudos')"><span class="nav-icon">🎯</span>Recaudos</button>
-      <button class="nav-item" onclick="sudIr('rifas')"><span class="nav-icon">🎟️</span>Rifas</button>
-      <button class="nav-item active"><span class="nav-icon">👕</span>Sudaderas</button>
-      <button class="nav-item" onclick="sudIr('ingresos')"><span class="nav-icon">💰</span>Otros Ingresos</button>
-      <button class="nav-item" onclick="sudIr('gastos')"><span class="nav-icon">🧾</span>Gastos</button>
-      <button class="nav-item" onclick="sudIr('finanzas')"><span class="nav-icon">📈</span>Finanzas</button>
-      <button class="nav-item" onclick="sudIr('presentaciones')"><span class="nav-icon">🎭</span>Presentaciones</button>
-      <div class="nav-section">Inscripciones</div>
-      <button class="nav-item" onclick="sudIr('preinscripciones')"><span class="nav-icon">📥</span>Preinscripciones</button>
-      <div class="nav-section">Academia</div>
-      <button class="nav-item" onclick="sudIr('planificador')"><span class="nav-icon">📅</span>Planificador</button>
-      <div class="nav-section">Sistema</div>
-      <button class="nav-item" onclick="sudIr('archivo')"><span class="nav-icon">🗃️</span>Archivo</button>
-      <button class="nav-item" onclick="sudIr('config')"><span class="nav-icon">⚙️</span>Configuración</button>
-    </div>
+    <div class="sidebar-nav" id="menu-panel"></div><!-- opciones: js/menu.js -->
     <div class="sidebar-footer">
       <button class="btn-salir" onclick="sudSalir()">🚪 Cerrar Sesión</button>
     </div>
@@ -203,7 +181,7 @@
   <!-- MAIN -->
   <div id="main">
     <header id="header">
-      <button id="menu-toggle" aria-label="Abrir menú" onclick="sudAbrirMenu()">☰</button>
+      <button id="menu-toggle" aria-label="Abrir menú" onclick="toggleSidebar()">☰</button>
       <div class="header-title" id="header-title">👕 Sudaderas 2026</div>
       <div class="sud-cuotas" style="margin-left:auto;font-size:11.5px;color:var(--muted);white-space:nowrap">
         3 cuotas · 15 ago / 15 sep / 15 oct
@@ -502,6 +480,7 @@
 <script src="sudaderas.js"></script>
 <!-- Extensiones que SOLO usa el panel. Debe ir después de sudaderas.js -->
 <script src="sudaderas-admin.js"></script>
+<script src="js/menu.js"></script>
 <script>
 /* ═══════════════════════════════════════════════════════════
    Config de Firebase — idéntica a la anterior, sin cambios.
@@ -527,15 +506,10 @@ let costosExtra = { microgastos: {}, abonosCosturera: {} };
 const esc = Sudaderas.esc;
 
 /* ---------- Navegación del menú ---------- */
-function sudIr(seccion){ location.href = 'admin.html#' + seccion; }
-function sudAbrirMenu(){
-  document.getElementById('sidebar').classList.toggle('open');
-  document.getElementById('overlay').classList.toggle('show');
-}
-function sudCerrarMenu(){
-  document.getElementById('sidebar').classList.remove('open');
-  document.getElementById('overlay').classList.remove('show');
-}
+pintarMenu('panel-sudaderas.html', o => {          // menu.js
+  if(o.url === 'panel-sudaderas.html') return closeSidebar();
+  location.href = o.url || 'admin.html#' + o.sec;
+});
 async function sudSalir(){
   try{ await firebase.auth().signOut(); }catch(_){}
   location.href = 'admin.html';

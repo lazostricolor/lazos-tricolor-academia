@@ -3,7 +3,7 @@
    Menú izquierdo del panel, escrito UNA sola vez.
    Academia de Danzas Lazos Tricolor — Soacha, Cundinamarca
 
-   Lo usan admin.html y rumba.html (su aspecto está en menu.css).
+   Lo usan admin.html, panel-sudaderas.html y rumba.html (su aspecto está en menu.css).
    Para agregar, quitar, reordenar o agrupar opciones, se cambia
    solo MENU_PANEL. No toca datos, ni Firebase, ni el guardado.
 ═══════════════════════════════════════════════════════════ */
