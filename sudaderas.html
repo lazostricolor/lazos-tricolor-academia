@@ -144,7 +144,10 @@ async function cargar(){
 function tarjeta(t, p){ return `<div class="card"><div class="niña">${t}</div><div class="meta">${p}</div></div>`; }
 
 function render(){
-  if(!registro.talla){ renderTalla(); return; }
+  // Las piezas extra (chaqueta, camiseta…) ya traen su valor: ahí no se elige talla,
+  // porque la tabla de tallas pondría el precio de una sudadera.
+  const esSudadera = !registro.producto || registro.producto === 'sudadera';
+  if(!registro.talla && esSudadera){ renderTalla(); return; }
 
   const total    = registro.total || 0;
   const pagado   = Sudaderas.pagado(registro);
@@ -157,7 +160,7 @@ function render(){
     const aprobado = a.estado==='aprobado';
     const [txt,cls] = aprobado ? ['Aprobado ✓','b-paid'] : ['En revisión','b-check'];
     const fs = new Date(a.fecha||Date.now()).toLocaleDateString('es-CO',{day:'2-digit',month:'short'});
-    const anular = aprobado ? '' : `<button class="anular" data-anular="${a.id}">✕ Anular</button>`;
+    const anular = aprobado ? '' : `<button class="anular" data-anular="${Sudaderas.esc(a.id)}">✕ Anular</button>`;
     return `<div class="cuota">
       <div><div class="n">${Sudaderas.formatoDinero(a.monto)}</div><div class="f">${fs}</div></div>
       <div style="display:flex;align-items:center;gap:10px">
@@ -210,8 +213,8 @@ function render(){
   app.innerHTML = `
     ${flash}
     <div class="card">
-      <div class="niña">${registro.nombre}</div>
-      <div class="meta">Talla ${registro.talla}</div>
+      <div class="niña">${Sudaderas.esc(registro.nombre)}</div>
+      <div class="meta">${registro.talla ? 'Talla '+Sudaderas.esc(registro.talla) : 'Uniforme'}</div>
       <div class="saldo-box">
         <div class="bar"><div class="bar-fill" style="width:${pct}%"></div></div>
         <div class="saldo-nums">
@@ -240,7 +243,7 @@ function renderTalla(){
   }).join('');
   app.innerHTML = `
     <div class="card">
-      <div class="niña">${registro.nombre}</div>
+      <div class="niña">${Sudaderas.esc(registro.nombre)}</div>
       <div class="meta">Elige la talla de la sudadera</div>
     </div>
     <div class="card">

@@ -154,20 +154,58 @@ service cloud.firestore {
     }
 
     // ── Sudaderas: página del papá (sudaderas.html?id=...) ──
-    // Puede abrir SU registro por el id del enlace (no listar todos),
-    // elegir talla si aún no tiene, y agregar / anular abonos.
-    // No puede editar abonos existentes (así no se auto-aprueba uno ya enviado).
+    // Puede abrir SU registro por el id del enlace (no listar todos) y hacer UNA
+    // de tres cosas por escritura: elegir talla, agregar un abono o anularlo.
+    // Nunca puede aprobar un abono, tocar uno aprobado ni cambiar el precio.
+    // Los precios deben coincidir con TALLAS en sudaderas.js (hay un test).
+    function preciosSudadera() {
+      return {
+        '6': 118650, '8': 122850, '10': 127050, '12': 131250, '14': 135450,
+        '16': 139650, 'S': 143850, 'M': 148050, 'L': 152250, 'XL': 156450
+      };
+    }
+    // Elegir talla: solo si no tenía, solo sudaderas, con el precio de la tabla
+    function eligeTalla(antes, despues) {
+      return antes.talla == null
+        && antes.get('producto', 'sudadera') == 'sudadera'
+        && despues.diff(antes).affectedKeys().hasOnly(['talla', 'total', 'actualizadoEn'])
+        && despues.talla in preciosSudadera()
+        && despues.total == preciosSudadera()[despues.talla];
+    }
+    // El id del abono es 'ab' + actualizadoEn: así la regla sabe cuál revisar
+    // (si algún día la foto pasa a Cloudinary, hay que aceptar aquí también esa URL)
+    function abonoValido(a, ahora) {
+      return a.keys().hasOnly(['monto', 'soporte', 'estado', 'fecha'])
+        && a.estado == 'por_verificar'
+        && a.monto is int && a.monto > 0 && a.monto <= 2000000
+        && a.fecha == ahora
+        && (a.soporte == null
+            || (a.soporte is string && a.soporte.size() <= 950000 && a.soporte.matches('data:image/[a-z]+;base64,[A-Za-z0-9+/=]*')));
+    }
+    function agregaAbono(antes, despues) {
+      let clave = 'ab' + string(despues.actualizadoEn);
+      let cambio = despues.abonos.diff(antes.abonos);
+      return despues.diff(antes).affectedKeys().hasOnly(['abonos', 'actualizadoEn'])
+        && cambio.affectedKeys().hasOnly([clave])
+        && cambio.addedKeys().hasOnly([clave])
+        && cambio.addedKeys().size() == 1
+        && abonoValido(despues.abonos[clave], despues.actualizadoEn);
+    }
+    function anulaAbono(antes, despues) {
+      let clave = 'ab' + string(despues.actualizadoEn);
+      let cambio = despues.abonos.diff(antes.abonos);
+      return despues.diff(antes).affectedKeys().hasOnly(['abonos', 'actualizadoEn'])
+        && cambio.affectedKeys().hasOnly([clave])
+        && cambio.removedKeys().hasOnly([clave])
+        && cambio.removedKeys().size() == 1
+        && antes.abonos[clave].estado != 'aprobado';
+    }
     match /sudaderas/{id} {
       allow get: if true;
-      allow update: if
-        request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['talla', 'total', 'abonos', 'actualizadoEn'])
-        // talla y total solo cambian si todavía no había talla
-        && (resource.data.talla == null
-            || (request.resource.data.talla == resource.data.talla
-                && request.resource.data.total == resource.data.total))
-        // abonos: se pueden agregar o quitar, nunca modificar uno existente
-        && request.resource.data.abonos.diff(resource.data.abonos).changedKeys().size() == 0;
+      allow update: if request.resource.data.actualizadoEn is int
+        && (eligeTalla(resource.data, request.resource.data)
+            || agregaAbono(resource.data, request.resource.data)
+            || anulaAbono(resource.data, request.resource.data));
     }
 
     // ── Rumba (rumba.html) ──

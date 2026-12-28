@@ -207,11 +207,14 @@ const Sudaderas = {
     if (m <= 0) throw new Error('El monto debe ser mayor a cero');
     // El soporte es OPCIONAL: si no viene, se guarda null (Firestore no acepta undefined).
     const sop = soporte ?? null;
-    const abonoId = 'ab' + Date.now() + Math.floor(Math.random() * 1000);
+    // El id del abono y `actualizadoEn` llevan EL MISMO número: así firestore.rules sabe
+    // cuál abono se está agregando y puede exigir que entre 'por_verificar'.
+    const ahora = Date.now();
+    const abonoId = 'ab' + ahora;
     const db  = firebase.firestore();
     await db.collection('sudaderas').doc(registroId).update({
-      ['abonos.' + abonoId]: { monto: m, soporte: sop, estado: 'por_verificar', fecha: Date.now() },
-      actualizadoEn: Date.now()
+      ['abonos.' + abonoId]: { monto: m, soporte: sop, estado: 'por_verificar', fecha: ahora },
+      actualizadoEn: ahora
     });
     return abonoId;
   },
@@ -227,7 +230,9 @@ const Sudaderas = {
     if (ab.estado === 'aprobado') throw new Error('Ese pago ya fue aprobado. Contacta a la academia.');
     await ref.update({
       ['abonos.' + abonoId]: firebase.firestore.FieldValue.delete(),
-      actualizadoEn: Date.now()
+      // El número del abono que se quita: firestore.rules lo usa para comprobar que
+      // sea ese, y que no esté aprobado.
+      actualizadoEn: Number(abonoId.slice(2))
     });
   },
 
@@ -340,6 +345,12 @@ const Sudaderas = {
   },
 
   /* --- HELPERS --- */
+
+  /* Escapa texto antes de ponerlo en HTML. Lo usan el panel y la página del papá. */
+  esc(v) {
+    return String(v ?? '').replace(/[&<>"']/g, c =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  },
 
   /* Enlace personalizado del papá, relativo a donde estén alojadas las páginas.
      No hay que escribir ningún dominio: se arma solo según dónde lo abras. */
