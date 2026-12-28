@@ -11,10 +11,8 @@ function renderFinanzas(){
   const activas=getAlumnasMes(mk);
   let ingTotal=0,pendTotal=0;
   activas.forEach(a=>{
-    const p=getPago(a.id,mk);
-    const val=calcMensualidad(a,mk);
-    const real=p.beca?Math.floor(val/2):val;
-    if(p.pagado) ingTotal+=real; else pendTotal+=real;
+    const e=estadoMes(a,mk);
+    ingTotal+=e.abonado; pendTotal+=e.saldo;
   });
   ingTotal+=totalOtrosIngresosMes(mk); // sumar otros ingresos del mes
   DB.gastos=conIds(DB.gastos,_SIN_ID_VIEJOS.gastos);   // los viejos no tenían id
@@ -40,10 +38,8 @@ function renderFinanzas(){
         <table>
           <thead><tr><th>Alumna</th><th>Valor</th><th>Estado</th></tr></thead>
           <tbody>${activas.map(a=>{
-            const p=getPago(a.id,mk);
-            const val=calcMensualidad(a,mk);
-            const real=p.beca?Math.floor(val/2):val;
-            return`<tr><td style="font-size:12px">${esc(a.nombre)}</td><td style="font-size:12px">${formatCOP(real)}</td><td><span class="badge ${p.pagado?'badge-paid':'badge-unpaid'}" style="font-size:10px">${p.pagado?'✓':'Pend.'}</span></td></tr>`;
+            const e=estadoMes(a,mk), b=badgeMes(e,true);
+            return`<tr><td style="font-size:12px">${esc(a.nombre)}</td><td style="font-size:12px">${e.abonado&&!e.pagado?formatCOP(e.abonado)+' de ':''}${formatCOP(e.valor)}</td><td><span class="badge ${b.clase}" style="font-size:10px">${b.texto}</span></td></tr>`;
           }).join('')}
           </tbody>
         </table>
@@ -75,7 +71,7 @@ function renderFinanzasChart(mk){
       const key=sumarMes(mk,-i);
       mesesF.push(mesLabel(key).substring(0,3));
       let ing2=0,gst2=0;
-      getAlumnasMes(key).forEach(a2=>{const p2=getPago(a2.id,key);const v2=calcMensualidad(a2,key);const rv2=p2.beca?Math.floor(v2/2):v2;if(p2.pagado)ing2+=rv2;});
+      getAlumnasMes(key).forEach(a2=>{ing2+=estadoMes(a2,key).abonado;});
       gst2=totalGastosMes(key);
       ingF.push(Math.round(ing2/1000)); gastF.push(Math.round(gst2/1000)); balF.push(Math.round((ing2-gst2)/1000));
     }

@@ -12,10 +12,9 @@ function renderDashboard(){
   const activas=getAlumnasMes(mk);
   let ing=0,pend=0,pagadasCnt=0;
   activas.forEach(a=>{
-    const p=getPago(a.id,mk);
-    const val=calcMensualidad(a,mk);
-    const real=p.beca?Math.floor(val/2):val;
-    if(p.pagado){ing+=real;pagadasCnt++;}
+    const e=estadoMes(a,mk);
+    ing+=e.abonado;
+    if(e.pagado) pagadasCnt++;
     else pend++;
   });
   ing+=totalOtrosIngresosMes(mk); // otros ingresos del mes
@@ -70,7 +69,7 @@ function renderDashboard(){
   const contextoMes=esMesPasado?'📅 Historial: '+mesLabel(mk):esMesFuturo?'🔮 Proyección: '+mesLabel(mk):'📅 Mes actual: '+mesLabel(mk);
 
   // Stats
-  const porCobrar=activas.filter(a=>!getPago(a.id,mk).pagado).reduce((s,a)=>{const v=calcMensualidad(a,mk);return s+(getPago(a.id,mk).beca?Math.floor(v/2):v);},0);
+  const porCobrar=activas.reduce((s,a)=>s+estadoMes(a,mk).saldo,0);
   document.getElementById('dash-stats').innerHTML=`
     <div class="stat-card">
       <div class="stat-icon-wrap col">🎓</div>
@@ -277,11 +276,9 @@ function renderDashCharts(mk,activas){
     const als=getAlumnasMes(key);
     let mens=0,proy=0;
     als.forEach(a=>{
-      const p=getPago(a.id,key);
-      const val=calcMensualidad(a,key);
-      const real=p.beca?Math.floor(val/2):val;
-      proy+=real;
-      if(p.pagado) mens+=real;
+      const e=estadoMes(a,key);
+      proy+=e.valor;
+      mens+=e.abonado;
     });
     const otros=totalOtrosIngresosMes(key);
     mensualidadesBar.push(Math.round(mens/1000));
@@ -383,7 +380,7 @@ function renderDashCharts(mk,activas){
 }
 function renderDashPagos(mk,activas){
   const ppp=6;
-  const pendientes=activas.filter(a=>!getPago(a.id,mk).pagado);
+  const pendientes=activas.filter(a=>!estadoMes(a,mk).pagado);
   const total=Math.ceil(pendientes.length/ppp);
   const pag=Math.min(dashPagPag,Math.max(0,total-1));
   const slice=pendientes.slice(pag*ppp,(pag+1)*ppp);
@@ -393,15 +390,13 @@ function renderDashPagos(mk,activas){
     <table>
       <thead><tr><th>Alumna</th><th>Categoría</th><th>Valor</th><th>Estado</th></tr></thead>
       <tbody>${slice.map(a=>{
-        const p=getPago(a.id,mk);
-        const val=calcMensualidad(a,mk);
-        const real=p.beca?Math.floor(val/2):val;
+        const e=estadoMes(a,mk), b=badgeMes(e);
         const vencido=esPasado||(hoy.getDate()>15&&mk===mesKey(hoy));
         return`<tr class="${vencido?'pago-row vencido':''}">
           <td><div style="display:flex;align-items:center;gap:8px"><div class="avatar">${a.foto?`<img src="${a.foto}">`:''}${!a.foto?iniciales(a.nombre):''}</div>${esc(a.nombre)}</div></td>
           <td>${catBadge(a.categoria)}</td>
-          <td>${formatCOP(real)}</td>
-          <td><span class="badge badge-unpaid">${vencido?'<span class="led-red"></span>':''}Pendiente</span></td>
+          <td>${formatCOP(e.saldo)}</td>
+          <td><span class="badge ${b.clase}">${vencido?'<span class="led-red"></span>':''}${b.texto}</span></td>
         </tr>`;
       }).join('')||'<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:20px">✅ Sin pagos pendientes</td></tr>'}
       </tbody>

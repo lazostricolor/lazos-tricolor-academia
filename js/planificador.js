@@ -274,11 +274,7 @@ function honorariosMes(mk){
 function totalIngresosMes(mk){
   let mens=0;
   getAlumnasMes(mk).forEach(a=>{
-    const p=getPago(a.id,mk);
-    if(p.pagado){
-      const v=calcMensualidad(a,mk);
-      mens+=p.beca?Math.floor(v/2):v;
-    }
+    mens+=estadoMes(a,mk).abonado;
   });
   const otros=totalOtrosIngresosMes(mk);
   return mens+otros;
