@@ -32,6 +32,7 @@ js/
   dashboard.js      Dashboard
   alumnos.js        Alumnas
   pagos.js          Mensualidades
+  cobros.js         Lista de cobro por WhatsApp y marca de «avisada»
   asistencias.js    Asistencias y ranking
   profesores.js     Profesores y honorarios
   finanzas.js       Finanzas

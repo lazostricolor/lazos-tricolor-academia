@@ -90,6 +90,21 @@ function coherenciaAlumnas(db){
   return cambio;
 }
 
+// Avisos de cobro: { mes: { alumnaId: ts } }, negativo = se quitó la marca.
+// Alumna por alumna manda el movimiento más reciente (mayor valor absoluto).
+function _fusionarAvisos(local, remoto){
+  const r = {};
+  [remoto, local].forEach(lado=>{
+    Object.keys(lado||{}).forEach(mk=>{
+      if(!r[mk]) r[mk] = {};
+      Object.keys(lado[mk]||{}).forEach(id=>{
+        if(Math.abs(lado[mk][id]) > Math.abs(r[mk][id]||0)) r[mk][id] = lado[mk][id];
+      });
+    });
+  });
+  return r;
+}
+
 // ── Pagos y asistencias: fusión entrada por entrada ─────────────────────────
 // Son objetos (no arrays), y antes el lado con _ts_ más nuevo los reemplazaba
 // ENTEROS: si dos equipos marcaban pagos casi a la vez, el último en guardar
@@ -423,6 +438,10 @@ function mergeDB(local, remoto){
 
   base.nextId=Math.max(local.nextId||1,remoto.nextId||1);
   base.reciboSeq=Math.max(local.reciboSeq||0,remoto.reciboSeq||0);  // consecutivo de recibos
+  if(local.avisosCobro || remoto.avisosCobro){
+    base.avisosCobro=_fusionarAvisos(local.avisosCobro, remoto.avisosCobro);
+    base._ts_avisosCobro=Math.max(local._ts_avisosCobro||0,remoto._ts_avisosCobro||0);
+  }
 
   // Claves que no están en la lista de secciones (p. ej. alumnosHistoricas):
   // conservarlas siempre — antes la fusión las borraba en silencio.
