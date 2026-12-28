@@ -6,6 +6,7 @@
 
 // ===================== ALUMNAS =====================
 let alumnasFotoTemp={};
+let _fotoNueva=false;   // se eligió una foto en la ficha abierta
 function renderAlumnos(){
   const mk=mesSec.alumnos;
   // Autocuración: si una alumna quedó a la vez en activas y en el archivo
@@ -221,7 +222,7 @@ function cargarFoto(input){
     cv.width=Math.round(img.width*k); cv.height=Math.round(img.height*k);
     cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
     URL.revokeObjectURL(url);
-    fotoTemp=cv.toDataURL('image/jpeg', 0.72);
+    fotoTemp=cv.toDataURL('image/jpeg', 0.72); _fotoNueva=true;
     const prev=document.getElementById('foto-preview');
     prev.innerHTML=`<img src="${fotoTemp}" style="width:100%;height:100%;object-fit:cover">`;
   };
@@ -235,7 +236,7 @@ function cargarFoto(input){
 let _preinscExtra=null;   // datos extra de una preinscripción mientras se convierte en alumna
 function abrirModalAlumna(id=null){
   editAlumnaId=id;
-  fotoTemp=null;
+  fotoTemp=null; _fotoNueva=false;
   document.getElementById('modal-alumna-title').textContent=id?'Editar Alumna':'Nueva Alumna';
   const campos=['nombre','nacimiento','categoria','genero','fechaIngreso','direccion','barrio','pantalon','camiseta','calzado','peso','estatura','experiencia','repNombre','parentesco','correo','telefono','conocio','emergenciaNombre','emergenciaTel'];
   _preinscExtra=null;
@@ -298,6 +299,10 @@ async function guardarAlumna(){
     familiar:document.getElementById('a-familiar').checked,
     foto:fotoTemp||null
   };
+  const fotoElegida=_fotoNueva ? fotoTemp : null;
+  let idGuardada=editAlumnaId;
+  // Sin foto nueva no se toca la que tiene: pudo llegar otra de la nube con la ficha abierta
+  if(editAlumnaId && !fotoElegida) delete datos.foto;
   Object.assign(datos, leerFichaEditable());   // salud, bienestar, otros y encuesta (reinscripcion.js)
   if(editAlumnaId){
     const idx=DB.alumnos.findIndex(x=>String(x.id)===String(editAlumnaId));
@@ -317,10 +322,13 @@ async function guardarAlumna(){
     const nuevo={id:nuevoIdNumerico(),...(_preinscExtra||{}),...datos,_editTs:Date.now()};
     _preinscExtra=null;
     DB.alumnos.push(nuevo);
+    idGuardada=nuevo.id;
   }
   tsSeccion('alumnos');
   cerrarModal('modal-alumna');
   renderAlumnos();
+
+  if(fotoElegida) registrarFotoNueva(idGuardada, fotoElegida);
 
   // Guardar con confirmación visual
   const ok = await saveAll();

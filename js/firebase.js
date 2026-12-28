@@ -108,12 +108,7 @@ function _marcarSiIgualANube(parsed){
   const f = _firmaDatos(molde);
   if(f !== null && f === _firmaDatos(DB)) _firmaSubida = f;
 }
-function _restaurarFotos(){
-  let fotos = {};
-  try{ fotos = JSON.parse(localStorage.getItem('_fotos')||'{}'); }catch(e){}
-  // Activas y retiradas: las fotos de las retiradas tampoco viajan a la nube
-  [...(DB.alumnos||[]), ...(DB.alumnosRetirados||[])].forEach(a=>{ if(a && !a.foto && fotos[a.id]) a.foto=fotos[a.id]; });
-}
+// _restaurarFotos y todo lo de fotos vive en js/fotos.js
 
 // Lee la nube y la fusiona en DB (sin subir nada). Se usa cuando un guardado
 // choca con una escritura de otro equipo. Devuelve 'no-existe' | 'vacio' | 'fusionado'.
@@ -335,18 +330,6 @@ async function _fbSaveInterno(){
   // try/finally: si algo lanza antes de terminar, _guardandoAhora se quedaba
   // en true para siempre y el panel dejaba de guardar y sincronizar sin avisar.
   try{
-  // Se conservan las de alumnas que aún no están en DB (p. ej. al entrar sin internet
-  // después de cerrar sesión); solo se descartan las de alumnas eliminadas.
-  let fotos = {};
-  try{ fotos = JSON.parse(localStorage.getItem('_fotos')||'{}'); }catch(e){}
-  const _elim = (DB._borrados||{}).alumnosRetirados || {};
-  Object.keys(fotos).forEach(id=>{ if(_elim[id] > 0) delete fotos[id]; });
-  [...(DB.alumnos||[]), ...(DB.alumnosRetirados||[])].forEach(a=>{ if(a) delete fotos[a.id]; });
-  [...(DB.alumnos||[]), ...(DB.alumnosRetirados||[])].forEach(a=>{ if(a && a.foto) fotos[a.id]=a.foto; });
-  // Las fotos solo viven en este navegador. Si no caben, se sigue guardando
-  // la base en Firebase, que es lo importante.
-  try{ localStorage.setItem('_fotos', JSON.stringify(fotos)); }
-  catch(e){ console.warn('📷 Las fotos no caben en localStorage:', e); }
   // ── Límite de 64 KB de `keepalive` ────────────────────────────────────────
   // Chrome rechaza cualquier fetch con keepalive:true cuyo cuerpo pase de
   // 64 KB, y lo hace ANTES de salir a internet: el error que llega es un
@@ -504,7 +487,7 @@ async function confirmarTodoSubido(){
   }
   return false;
 }
-// Las fotos (_fotos) NO se borran: no están en la nube y se perderían para siempre.
+// Las fotos se borran aparte (borrarFotosEquipo), y solo si ya están en la nube.
 function borrarCopiaLocal(){
   ['_db','_snap_0','_snap_1','_snap_2','_db_version',COLA_KEY].forEach(k=>localStorage.removeItem(k));
 }

@@ -89,9 +89,9 @@ async function doLogout(){
   _cerrandoSesion = true;
   _pantallaSalida('<p role="status"><strong>Comprobando que todo esté en la nube...</strong></p><p style="font-size:13px;color:var(--muted)">No cierres esta ventana.</p>');
   let ok = false;
-  try{ ok = await confirmarTodoSubido(); }catch(e){ console.warn('Cierre de sesión:', e.message); }
+  try{ ok = await confirmarTodoSubido() && await sincronizarFotos(); }catch(e){ console.warn('Cierre de sesión:', e.message); }
   if(ok) return _salir(true);
-  _pantallaSalida(`<p><strong>No se pudo comprobar que todo esté en la nube.</strong></p>
+  _pantallaSalida(`<p><strong>No se pudo comprobar que todos los datos y las fotos estén en la nube.</strong></p>
     <p style="font-size:13px;color:var(--muted)">Puede ser falta de internet. Si sales ahora, los datos quedan guardados en este equipo y se suben cuando vuelvas a entrar aquí. No lo hagas en un computador prestado.</p>
     <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px">
       <button class="btn btn-primary" onclick="cancelarSalida();doLogout()">Reintentar</button>
@@ -102,7 +102,7 @@ async function doLogout(){
 
 async function _salir(borrar){
   // Si algo cambió justo después de comprobar, no se borra: se vuelve a comprobar
-  if(borrar && hayCambiosSinSubir()){ cancelarSalida(); return doLogout(); }
+  if(borrar && (hayCambiosSinSubir() || hayFotosPendientes())){ cancelarSalida(); return doLogout(); }
   if(!borrar){ snapLocal(); encolarGuardado(); }
   _sesionCerrada = true;
   if(borrar && _bc){ try{ _bc.postMessage({ type:'SESION_CERRADA', firma:_firmaSubida }); }catch(_){} }
@@ -112,6 +112,6 @@ async function _salir(borrar){
     toast('No se pudo cerrar la sesión. Intenta de nuevo.','err');
     return;
   }
-  if(borrar) borrarCopiaLocal();
+  if(borrar){ borrarCopiaLocal(); await borrarFotosEquipo(); }
   location.reload();
 }

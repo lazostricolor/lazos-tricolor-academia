@@ -46,6 +46,7 @@ js/
   archivo.js        Retirados
   importar.js       Valida un respaldo y calcula qué cambiaría (probado con npm test)
   respaldo.js       Copias fechadas en la nube y pantalla de importar
+  fotos.js          Fotos de las alumnas: subida, copia local y versiones distintas
   config.js         Exportar y pantalla de Configuración
   app.js            init(), polling y arranque — SIEMPRE el último
 ```
@@ -180,8 +181,11 @@ importación (`previo-…`, las últimas 10). Nunca se sobrescriben. Solo cubren
 que se quita deja lápida; sin eso, otro equipo desharía la importación al sincronizar. Una
 sección nueva en `DB` hay que agregarla a `_IMP_LISTAS` o `_IMP_MAPAS` (importar.js).
 
-Las fotos de las alumnas (activas **y retiradas**) **no se sincronizan**: viven solo
-en el navegador que las subió (`localStorage._fotos`), reducidas a 480 px en JPEG.
+Fotos de las alumnas (activas **y retiradas**): cada una es un documento
+`academias/lazos-tricolor/fotos/{id}`, nunca va en el documento principal ni en el JSON exportado.
+`localStorage._fotos` guarda solo las que **aún no se confirmaron en la nube**: una foto sale de ahí
+únicamente cuando la nube devuelve la misma. IndexedDB `lazos_fotos` es una copia de lo que ya está
+en la nube y se puede borrar. Todo está en `js/fotos.js`.
 
 El documento tiene un **límite de 1 MB** en Firestore. Configuración muestra el
 peso actual; por encima de 800 KB el panel avisa al guardar.

@@ -71,7 +71,7 @@ async function reactivarAlumna(idx){
 function eliminarAlumnaDefinitivo(idx){
   const a = DB.alumnosRetirados[idx];
   if(!a) return;
-  if(!confirm('⚠️ ¿Quitar a '+a.nombre+' del archivo de retiradas?\n\nSu historial de pagos, asistencias, aportes a recaudos y números de rifa SE CONSERVA para el registro contable. Solo se quita de la lista de retiradas.')) return;
+  if(!confirm('⚠️ ¿Quitar a '+a.nombre+' del archivo de retiradas?\n\nSu historial de pagos, asistencias, aportes a recaudos y números de rifa SE CONSERVA para el registro contable. Solo se quita de la lista de retiradas.\n\nSu foto sí se borra, también de la nube.')) return;
   // Conservamos TODO el historial (pagos, asistencias, aportes, números de rifa).
   // Solo la sacamos de la lista de retiradas. Su nombre ya quedó guardado como texto
   // en presentaciones; en recaudos/rifas su id sigue enlazando el registro histórico.
