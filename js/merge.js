@@ -468,5 +468,5 @@ function mergeDB(local, remoto){
 // En el navegador todo queda global (script clásico); en Node se exporta para los tests.
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { mergeDB, _fusionarArrayPorId, coherenciaAlumnas, _movTsAl, _fusionarPagos, _fusionarAsistencias,
-    marcarBorradoEn, restaurarBorrados, conIds, ambitoAnidado };
+    marcarBorradoEn, restaurarBorrados, conIds, ambitoAnidado, claveNum, _ANIDADOS, _SIN_ID_VIEJOS };
 }

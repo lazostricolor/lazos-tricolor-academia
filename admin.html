@@ -1371,6 +1371,21 @@
 </div>
 
 <!-- Firebase Auth (solo para el login; los datos van por REST con el token) -->
+<!-- MODAL IMPORTAR RESPALDO -->
+<div class="modal-overlay" id="modal-importar">
+  <div class="modal" style="max-width:620px">
+    <div class="modal-header">
+      <h3 id="imp-title">Importar</h3>
+      <button class="modal-close" onclick="cerrarModal('modal-importar')">✕</button>
+    </div>
+    <div class="modal-body" id="imp-body" style="font-size:13px;overflow-wrap:anywhere"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="cerrarModal('modal-importar')">Cancelar</button>
+      <button class="btn btn-primary" id="imp-aplicar" onclick="aplicarImportacion()">Guardar copia e importar</button>
+    </div>
+  </div>
+</div>
+
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="js/state.js"></script>
@@ -1399,6 +1414,8 @@
 <script src="js/cobros.js"></script>
 <script src="js/archivo.js"></script>
 <script src="js/vestuario.js"></script>
+<script src="js/importar.js"></script>
+<script src="js/respaldo.js"></script>
 <script src="js/config.js"></script>
 <script src="js/encuestas.js"></script>
 <script src="js/rumba-dash.js"></script>

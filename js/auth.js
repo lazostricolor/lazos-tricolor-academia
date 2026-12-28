@@ -61,7 +61,57 @@ async function doLogin(){
   }
 }
 
+// ── Cerrar sesión ──
+// La copia local (con datos de salud) se borra solo cuando se comprobó que la
+// nube tiene todo. Si no se puede comprobar, decide la persona.
+let _cerrandoSesion = false;
+
+function _pantallaSalida(html){
+  let el = document.getElementById('pantalla-salida');
+  if(!el){
+    el = document.createElement('div');
+    el.id = 'pantalla-salida'; el.className = 'modal-overlay show';
+    el.setAttribute('role','alertdialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-label','Cerrar sesión');
+    document.body.appendChild(el);
+  }
+  el.innerHTML = '<div class="modal" style="max-width:440px"><div class="modal-body">'+html+'</div></div>';
+  document.getElementById('app').inert = true;   // nada se edita mientras se comprueba
+  const b = el.querySelector('button'); if(b) b.focus();
+}
+function cancelarSalida(){
+  const el = document.getElementById('pantalla-salida'); if(el) el.remove();
+  document.getElementById('app').inert = false;
+  _cerrandoSesion = false;
+}
+
 async function doLogout(){
-  try{ await fbAuth.signOut(); }catch(_){}
+  if(_cerrandoSesion) return;
+  _cerrandoSesion = true;
+  _pantallaSalida('<p role="status"><strong>Comprobando que todo esté en la nube...</strong></p><p style="font-size:13px;color:var(--muted)">No cierres esta ventana.</p>');
+  let ok = false;
+  try{ ok = await confirmarTodoSubido(); }catch(e){ console.warn('Cierre de sesión:', e.message); }
+  if(ok) return _salir(true);
+  _pantallaSalida(`<p><strong>No se pudo comprobar que todo esté en la nube.</strong></p>
+    <p style="font-size:13px;color:var(--muted)">Puede ser falta de internet. Si sales ahora, los datos quedan guardados en este equipo y se suben cuando vuelvas a entrar aquí. No lo hagas en un computador prestado.</p>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px">
+      <button class="btn btn-primary" onclick="cancelarSalida();doLogout()">Reintentar</button>
+      <button class="btn btn-ghost" onclick="cancelarSalida()">Seguir en el panel</button>
+      <button class="btn btn-danger" onclick="_salir(false)">Salir y dejar los datos en este equipo</button>
+    </div>`);
+}
+
+async function _salir(borrar){
+  // Si algo cambió justo después de comprobar, no se borra: se vuelve a comprobar
+  if(borrar && hayCambiosSinSubir()){ cancelarSalida(); return doLogout(); }
+  if(!borrar){ snapLocal(); encolarGuardado(); }
+  _sesionCerrada = true;
+  if(borrar && _bc){ try{ _bc.postMessage({ type:'SESION_CERRADA', firma:_firmaSubida }); }catch(_){} }
+  try{ await fbAuth.signOut(); }
+  catch(e){
+    _sesionCerrada = false; cancelarSalida();
+    toast('No se pudo cerrar la sesión. Intenta de nuevo.','err');
+    return;
+  }
+  if(borrar) borrarCopiaLocal();
   location.reload();
 }

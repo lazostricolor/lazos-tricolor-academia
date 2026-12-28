@@ -46,6 +46,13 @@ function renderConfig(){
         </div>
       </div>
       <div class="table-card" style="grid-column:1/-1">
+        <div class="table-card-header"><h3>🗂️ Respaldos en la nube</h3></div>
+        <div style="padding:16px;font-size:13px">
+          <p style="margin:0 0 10px;color:var(--muted)">Se guarda una copia sola cada día que abres el panel. Se conservan las últimas ${RESPALDOS_DIARIOS} diarias y las últimas ${RESPALDOS_PREVIOS} hechas antes de importar. No incluyen fotos, sudaderas, rumba, encuestas ni coreografías.</p>
+          <div id="respaldos-lista" style="max-height:320px;overflow:auto">Cargando...</div>
+        </div>
+      </div>
+      <div class="table-card" style="grid-column:1/-1">
         <div class="table-card-header"><h3>ℹ️ Información del Sistema</h3></div>
         <div style="padding:16px;font-size:13px;color:var(--muted);display:grid;grid-template-columns:1fr 1fr;gap:8px">
           <div>🎓 <strong style="color:var(--text)">Alumnas activas:</strong> ${DB.alumnos.length}</div>
@@ -60,6 +67,7 @@ function renderConfig(){
       </div>
     </div>
   `;
+  renderRespaldos();
 }
 function repararYResubir(){
   repararFechasIngreso();
@@ -74,13 +82,15 @@ async function subirFirebase(){
   await saveAll();
   toast('Subido a Firebase ✓');
 }
+function _descargarJSON(texto, nombre){
+  const url=URL.createObjectURL(new Blob([texto],{type:'application/json'}));
+  const a=document.createElement('a');
+  a.href=url; a.download=nombre;
+  a.click(); URL.revokeObjectURL(url);
+}
 function exportarJSON(){
   const sinFotos=_sinFotos(DB);
-  const blob=new Blob([JSON.stringify(sinFotos,null,2)],{type:'application/json'});
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement('a');
-  a.href=url; a.download='lazos-tricolor-backup-'+dateStr(getHoyReal())+'.json';
-  a.click(); URL.revokeObjectURL(url);
+  _descargarJSON(JSON.stringify(sinFotos,null,2), 'lazos-tricolor-backup-'+dateStr(getHoyReal())+'.json');
   toast('JSON exportado ✓');
 }
 function exportarCSV(){
@@ -93,25 +103,4 @@ function exportarCSV(){
   a.href=url; a.download='alumnas-'+dateStr(getHoyReal())+'.csv';
   a.click(); URL.revokeObjectURL(url);
   toast('CSV exportado ✓');
-}
-function importarJSON(input){
-  const f=input.files[0]; if(!f) return;
-  const r=new FileReader();
-  r.onload=e=>{
-    try{
-      const j=JSON.parse(e.target.result);
-      if(!j.alumnos) throw new Error('Formato inválido');
-      const borrados=DB._borrados;
-      DB=Object.assign(DB,j);
-      // Lo que trae el respaldo vuelve aunque se hubiera borrado; los demás borrados siguen
-      DB._borrados=borrados||{};
-      restaurarBorrados(DB);
-      // El respaldo trae sus _ts_ viejos: sin re-sellar, el siguiente merge
-      // con la nube podía descartar lo importado.
-      Object.keys(j).forEach(k=>{ if(!k.startsWith('_') && j[k] && typeof j[k]==='object') tsSeccion(k); });
-      saveAll(); renderSection(activeSection);
-      toast('Importación exitosa ✓');
-    }catch{toast('Error al importar JSON','err');}
-  };
-  r.readAsText(f);
 }
