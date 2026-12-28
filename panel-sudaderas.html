@@ -490,10 +490,10 @@ const $ = s => document.querySelector(s);
 let datos = [], alumnas = [], chEstados = null;
 /* Microgastos y abonos a la costurera (centro de costos). Vienen de Firestore. */
 let costosExtra = { microgastos: {}, abonosCosturera: {} };
-/* Los conceptos y notas los escribe la administración, pero igual se escapan
-   antes de inyectarlos como HTML. */
-const esc = s => String(s ?? '').replace(/[&<>"']/g, m =>
-  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+/* TODO lo que venga de Firestore se escapa antes de pintarlo: la página de los
+   papás puede escribir en estos registros, y aquí hay una sesión con acceso a
+   toda la base. */
+const esc = Sudaderas.esc;
 
 /* ---------- Navegación del menú ---------- */
 function sudIr(seccion){ location.href = 'admin.html#' + seccion; }
@@ -546,7 +546,7 @@ async function cargar(){
     ]);
     datos = regs; alumnas = alu; costosExtra = cost;
   }catch(e){
-    $('#sud-filas').innerHTML = `<tr><td colspan="7" style="padding:20px;color:#dc2626">No se pudo cargar la lista. ${e.message||''}</td></tr>`;
+    $('#sud-filas').innerHTML = `<tr><td colspan="7" style="padding:20px;color:#dc2626">No se pudo cargar la lista. ${esc(e.message)}</td></tr>`;
     return;
   }
   pintar();
@@ -572,13 +572,13 @@ function fila(alumna, r){
   }
   else                             cat = 'sin alumna activa';
   const qrBtn  = r
-    ? `<button class="sud-btn sud-ghost sud-sm" data-qr="${r.id}">QR</button>`
-    : `<button class="sud-btn sud-ghost sud-sm" data-qr-alu="${alumna.id}">QR</button>`;
-  const delBtn = r ? `<button class="sud-btn sud-ghost sud-sm" data-del="${r.id}" title="Eliminar registro" style="color:#dc2626">🗑</button>` : '';
+    ? `<button class="sud-btn sud-ghost sud-sm" data-qr="${esc(r.id)}">QR</button>`
+    : `<button class="sud-btn sud-ghost sud-sm" data-qr-alu="${esc(alumna.id)}">QR</button>`;
+  const delBtn = r ? `<button class="sud-btn sud-ghost sud-sm" data-del="${esc(r.id)}" title="Eliminar registro" style="color:#dc2626">🗑</button>` : '';
 
   // Botones de administración: cambiar talla/precio y registrar abono manual
-  const edBtn  = r ? `<button class="sud-btn sud-ghost sud-sm" data-talla="${r.id}" title="Cambiar talla o valor">✏️</button>` : '';
-  const manBtn = r ? `<button class="sud-btn sud-ghost sud-sm" data-manual="${r.id}" title="Registrar pago por el acudiente">💵</button>` : '';
+  const edBtn  = r ? `<button class="sud-btn sud-ghost sud-sm" data-talla="${esc(r.id)}" title="Cambiar talla o valor">✏️</button>` : '';
+  const manBtn = r ? `<button class="sud-btn sud-ghost sud-sm" data-manual="${esc(r.id)}" title="Registrar pago por el acudiente">💵</button>` : '';
 
   // Etiqueta del producto — los registros viejos no traen el campo y salen como sudadera
   const prodTag = r && !Sudaderas.esSudadera(r)
@@ -591,10 +591,10 @@ function fila(alumna, r){
     const [txt,cls] = ESTADO_BADGE[est] || ESTADO_BADGE.pendiente;
     const nAb = Object.keys(r.abonos||{}).length;
     const rev = Sudaderas.enRevision(r);
-    const abBtn = nAb ? `<button class="sud-btn sud-ghost sud-sm" data-ab="${r.id}">Abonos (${nAb})${rev?' •':''}</button>` : '';
+    const abBtn = nAb ? `<button class="sud-btn sud-ghost sud-sm" data-ab="${esc(r.id)}">Abonos (${nAb})${rev?' •':''}</button>` : '';
     return `<tr>
-      <td class="sud-alumna">${nombre}<small>${cat}${prodTag}</small></td>
-      <td><span class="sud-talla">${r.talla}</span></td>
+      <td class="sud-alumna">${esc(nombre)}<small>${esc(cat)}${prodTag}</small></td>
+      <td><span class="sud-talla">${esc(r.talla)}</span></td>
       <td class="sud-money">${Sudaderas.formatoDinero(r.total)}</td>
       <td class="sud-money" style="color:#16a34a">${Sudaderas.formatoDinero(pagado)}</td>
       <td class="sud-money">${Sudaderas.formatoDinero(saldo)}
@@ -605,7 +605,7 @@ function fila(alumna, r){
   }
   if(r){
     return `<tr>
-      <td class="sud-alumna">${nombre}<small>${cat}${prodTag}</small></td>
+      <td class="sud-alumna">${esc(nombre)}<small>${esc(cat)}${prodTag}</small></td>
       <td><span class="sud-badge sud-b-check">QR listo</span></td>
       <td colspan="3" style="color:#9aa1ad;font-size:12.5px">Esperando que el papá elija la talla</td>
       <td><span class="sud-badge sud-b-pend">Sin talla</span></td>
@@ -613,7 +613,7 @@ function fila(alumna, r){
     </tr>`;
   }
   return `<tr style="opacity:.82">
-    <td class="sud-alumna">${nombre}<small>${cat}</small></td>
+    <td class="sud-alumna">${esc(nombre)}<small>${esc(cat)}</small></td>
     <td><span class="sud-badge sud-b-pend">Sin talla</span></td>
     <td colspan="3" style="color:#9aa1ad;font-size:12.5px">Sin registrar — genera su QR</td>
     <td><span class="sud-badge sud-b-pend">—</span></td>
@@ -763,7 +763,7 @@ function pintarCostos(){
         return `<tr><td>${esc(m.concepto)}</td>
           <td class="sud-money" style="color:var(--muted);font-size:12px">${f}</td>
           <td class="sud-money">${$$(m.valor)}
-            <button class="sud-btn sud-ghost sud-sm" data-delmg="${m.id}" title="Quitar" style="color:#dc2626;margin-left:6px">🗑</button></td></tr>`;
+            <button class="sud-btn sud-ghost sud-sm" data-delmg="${esc(m.id)}" title="Quitar" style="color:#dc2626;margin-left:6px">🗑</button></td></tr>`;
       }).join('')
     : `<tr><td colspan="3" style="color:var(--muted);font-size:12.5px">Sin microgastos registrados.</td></tr>`;
 
@@ -773,7 +773,7 @@ function pintarCostos(){
         const f = a.fecha ? new Date(a.fecha).toLocaleDateString('es-CO',{day:'2-digit',month:'short',year:'numeric'}) : '';
         return `<tr><td>${f}${a.nota?` · <span style="color:var(--muted)">${esc(a.nota)}</span>`:''}</td>
           <td class="sud-money">${$$(a.monto)}
-            <button class="sud-btn sud-ghost sud-sm" data-delac="${a.id}" title="Quitar" style="color:#dc2626;margin-left:6px">🗑</button></td></tr>`;
+            <button class="sud-btn sud-ghost sud-sm" data-delac="${esc(a.id)}" title="Quitar" style="color:#dc2626;margin-left:6px">🗑</button></td></tr>`;
       }).join('')
     : `<tr><td colspan="2" style="color:var(--muted);font-size:12.5px">Todavía no le has abonado nada.</td></tr>`;
 
@@ -970,15 +970,15 @@ function abrirAbonos(rid){
     // un monto mal digitado), no para el flujo del acudiente.
     const acciones = (aprobado
       ? `<span class="sud-badge sud-b-paid">Aprobado ✓</span>`
-      : `<button class="sud-btn sud-ok sud-sm" data-aprobar="${a.id}">Aprobar</button>
-         <button class="sud-btn sud-no sud-sm" data-rechazar="${a.id}">Rechazar</button>`)
-      + `<button class="sud-btn sud-ghost sud-sm" data-editar="${a.id}" title="Corregir monto, fecha o soporte">✏️</button>
-         <button class="sud-btn sud-no sud-sm" data-borrar="${a.id}" title="Eliminar este abono">🗑</button>`;
+      : `<button class="sud-btn sud-ok sud-sm" data-aprobar="${esc(a.id)}">Aprobar</button>
+         <button class="sud-btn sud-no sud-sm" data-rechazar="${esc(a.id)}">Rechazar</button>`)
+      + `<button class="sud-btn sud-ghost sud-sm" data-editar="${esc(a.id)}" title="Corregir monto, fecha o soporte">✏️</button>
+         <button class="sud-btn sud-no sud-sm" data-borrar="${esc(a.id)}" title="Eliminar este abono">🗑</button>`;
     const editado = a.editadoEn
       ? ` · <span title="Corregido a mano el ${new Date(a.editadoEn).toLocaleDateString('es-CO')}" style="color:#7e22ce;font-weight:600">editado</span>`
       : '';
     const verFoto = a.soporte
-      ? `<button class="sud-link" data-img="${a.soporte.replace(/"/g,'&quot;')}">ver soporte</button>`
+      ? `<button class="sud-link" data-img="${esc(a.soporte)}">ver soporte</button>`
       : `<span style="color:#b45309;font-weight:600">⚠ sin soporte</span>`;
     return `<div style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
@@ -1029,7 +1029,7 @@ $('#sud-btnNueva').onclick = ()=>{
   const conRegistro = new Set(datos.filter(r=>r.alumnaId!=null).map(r=>String(r.alumnaId)));
   const disponibles = alumnas.filter(a=>!conRegistro.has(String(a.id)));
   $('#sud-nvAlumna').innerHTML = disponibles.length
-    ? disponibles.map(a=>`<option value="${a.id}">${a.nombre}${a.categoria?' — '+(CAT_NOMBRE[a.categoria]||a.categoria):''}</option>`).join('')
+    ? disponibles.map(a=>`<option value="${esc(a.id)}">${esc(a.nombre)}${a.categoria?' — '+esc(CAT_NOMBRE[a.categoria]||a.categoria):''}</option>`).join('')
     : `<option value="">(Todas las alumnas activas ya tienen talla)</option>`;
   $('#sud-ovNueva').style.display='flex';
 };
@@ -1090,8 +1090,8 @@ function abrirCambioTalla(rid){
 
   $('#sud-tlErr').textContent = '';
   $('#sud-tlQuien').innerHTML =
-    `<b>${reg.nombre}</b> · ${Sudaderas.nombreProducto(reg)}` +
-    (reg.talla?` · talla actual <b>${reg.talla}</b>`:' · sin talla');
+    `<b>${esc(reg.nombre)}</b> · ${Sudaderas.nombreProducto(reg)}` +
+    (reg.talla?` · talla actual <b>${esc(reg.talla)}</b>`:' · sin talla');
 
   $('#sud-tlAviso').innerHTML = pagado > 0
     ? `<div class="sud-aviso">Ya tiene <b>${Sudaderas.formatoDinero(pagado)}</b> abonados.
@@ -1165,8 +1165,8 @@ function abrirAbonoManual(rid){
 
   const saldo = Sudaderas.saldo(reg);
   $('#sud-mnQuien').innerHTML =
-    `<b>${reg.nombre}</b> · ${Sudaderas.nombreProducto(reg)}` +
-    (reg.talla?` · talla ${reg.talla}`:'');
+    `<b>${esc(reg.nombre)}</b> · ${Sudaderas.nombreProducto(reg)}` +
+    (reg.talla?` · talla ${esc(reg.talla)}`:'');
   $('#sud-mnHint').textContent = reg.talla
     ? `Saldo actual: ${Sudaderas.formatoDinero(saldo)}`
     : 'Primero elige la talla para poder calcular el saldo.';
@@ -1229,8 +1229,8 @@ function abrirEdicionAbono(rid, abonoId){
 
   $('#sud-edErr').textContent = '';
   $('#sud-edQuien').innerHTML =
-    `<b>${reg.nombre}</b> · ${Sudaderas.nombreProducto(reg)}` +
-    (reg.talla?` · talla ${reg.talla}`:'') +
+    `<b>${esc(reg.nombre)}</b> · ${Sudaderas.nombreProducto(reg)}` +
+    (reg.talla?` · talla ${esc(reg.talla)}`:'') +
     ` · <span class="sud-badge ${a.estado==='aprobado'?'sud-b-paid':'sud-b-check'}">` +
     `${a.estado==='aprobado'?'Aprobado':'Por verificar'}</span>`;
 
@@ -1317,7 +1317,7 @@ $('#sud-btnExtra').onclick = ()=>{
 
   $('#sud-exAlumna').innerHTML =
     `<option value="">— Particular (no es alumna) —</option>` +
-    alumnas.map(a=>`<option value="${a.id}">${a.nombre}${a.categoria?' — '+(CAT_NOMBRE[a.categoria]||a.categoria):''}</option>`).join('');
+    alumnas.map(a=>`<option value="${esc(a.id)}">${esc(a.nombre)}${a.categoria?' — '+esc(CAT_NOMBRE[a.categoria]||a.categoria):''}</option>`).join('');
 
   $('#sud-exProducto').innerHTML = Object.keys(Sudaderas.PRODUCTOS)
     .map(k=>{
