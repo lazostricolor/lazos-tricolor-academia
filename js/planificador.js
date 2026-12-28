@@ -252,25 +252,3 @@ function eliminarEventoCal(id){
   tsSeccion('planificador');
   saveAll(); renderPlanificador(); toast('Evento eliminado');
 }
-
-
-
-
-// ── Honorarios reales del mes calculados desde DB.clases (semanas) ──
-function honorariosMes(mk){
-  let total = 0;
-  DB.profesores.forEach(p=>{
-    Object.entries(DB.clases[p.id]||{}).forEach(([sk, clases])=>{
-      // sk = "YYYY-MM-DD_YYYY-MM-DD" — usar el inicio de semana para filtrar
-      const inicioSemana = sk.substring(0,7); // YYYY-MM
-      if(inicioSemana === mk) total += Number(clases||0) * HONOR_POR_CLASE;
-    });
-  });
-  return total;
-}
-
-
-// ── Total gastos del mes (honorarios + gastos registrados) ──
-function totalGastosMes(mk){
-  return totalGastosRegistrados(mk)+honorariosMes(mk);
-}

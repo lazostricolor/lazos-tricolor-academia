@@ -500,7 +500,7 @@ async function confirmarTodoSubido(){
 }
 // Las fotos se borran aparte (borrarFotosEquipo), y solo si ya están en la nube.
 function borrarCopiaLocal(){
-  ['_db','_snap_0','_snap_1','_snap_2','_db_version',COLA_KEY].forEach(k=>localStorage.removeItem(k));
+  ['_db','_snap_0','_snap_1','_snap_2','_db_version','_sud_resumen',COLA_KEY].forEach(k=>localStorage.removeItem(k));
 }
 
 function actualizarIndicadorGuardado(ok){

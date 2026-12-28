@@ -10,14 +10,14 @@ function renderDashboard(){
   const mk=mesSec.dash;
   document.getElementById('dash-mes-label').textContent=mesLabel(mk);
   const activas=getAlumnasMes(mk);
-  let ing=0,pend=0,pagadasCnt=0;
+  let pend=0,pagadasCnt=0;
   activas.forEach(a=>{
     const e=estadoMes(a,mk);
-    ing+=e.abonado;
     if(e.pagado) pagadasCnt++;
     else pend++;
   });
-  ing+=totalOtrosIngresosMes(mk); // otros ingresos del mes
+  // Balance único (balance.js): la misma cifra que Finanzas
+  const bal=balanceMes(mk), ing=bal.totalIngresos;
   const pct_pago=activas.length?Math.round(pagadasCnt/activas.length*100):0;
 
   // Asistencia promedio del mes
@@ -33,9 +33,7 @@ function renderDashboard(){
   const pct_asist=totalDias?Math.round(totalPres/totalDias*100):0;
   const salud=Math.round((pct_pago+pct_asist)/2); // balance se muestra por separado en el texto
 
-  // Balance financiero — gastos totales vs ingresos
-  const gastosTotal=totalGastosMes(mk);
-  const pct_balance=ing>0?Math.min(100,Math.round(Math.max(0,(ing-gastosTotal)/ing*100))):0;
+  const pct_balance=ing>0?Math.min(100,Math.round(Math.max(0,bal.ganancia/ing*100))):0;
 
   // ── Indicadores adicionales para radar de salud ──
   // Ocupación: alumnas activas este mes vs máximo histórico
@@ -54,8 +52,8 @@ function renderDashboard(){
   const presAño=DB.presentaciones.filter(p=>p.fecha&&p.fecha.startsWith(mk.substring(0,4))).length;
   const pct_presentaciones=Math.min(100,presAño*10);
 
-  // Diversificación de ingresos: otros ingresos vs total ingresos
-  const otrosMes=totalOtrosIngresosMes(mk);
+  // Diversificación: todo lo que no es mensualidad vs total ingresos
+  const otrosMes=ing-bal.mensualidades;
   const pct_diversif=ing>0?Math.min(100,Math.round(otrosMes/ing*100*3)):0; // x3 para amplificar
 
   // Días extra de ensayo este mes
@@ -83,7 +81,7 @@ function renderDashboard(){
           <button class="btn-ojo" onclick="toggleOjoIngresos()" id="btn-ojo-ing" title="Mostrar/ocultar">👁️</button>
         </div>
         <div class="stat-val" id="ing-valor">${formatCOP(ing)}</div>
-        <div class="stat-sub" id="ing-sub">${pagadasCnt} pagadas · ${pend} pendientes</div>
+        <div class="stat-sub" id="ing-sub">Ganancia: <strong>${formatCOP(bal.ganancia)}</strong>${bal.faltan.length?`<br>${esc(textoFaltan(bal))}`:''}</div>
       </div>
     </div>
     <div class="stat-card">
@@ -144,7 +142,7 @@ function renderDashboard(){
         {l:'Crecimiento',    v:pct_crecimiento,    c:'#1a9900'},
         {l:'Profesores',     v:pct_profesores,     c:'#c95000'},
         {l:'Presentaciones', v:pct_presentaciones, c:'#c9a800'},
-        {l:'Otros ingresos', v:pct_diversif,       c:'#0077b6'},
+        {l:'Otras fuentes',  v:pct_diversif,       c:'#0077b6'},
       ];
       const prom=Math.round(inds.reduce(function(s,i){return s+i.v;},0)/inds.length);
       const elS=document.getElementById('salud-pct-txt');
@@ -198,6 +196,7 @@ function renderDashboard(){
 
   // Bloque de Rumba (solo lectura, colecciones rumba_*)
   if(typeof renderRumbaDash==='function') renderRumbaDash(mk);
+  refrescarAlCargarBalance('dashboard');
 }
 function renderDashCharts(mk,activas){
   const hoyMk = getMesHoy();
@@ -259,25 +258,24 @@ function renderDashCharts(mk,activas){
 
   // ── Pagos/Gastos: 6 meses centrados en mk ──
   const mesesBar=[];
-  const mensualidadesBar=[],otrosIngBar=[],proyectadosBar=[],honorariosBar=[],variosBar=[];
+  const mensualidadesBar=[],otrosIngBar=[],proyectadosBar=[],honorariosBar=[],variosBar=[],sudGastoBar=[];
   for(let i=5;i>=0;i--){
     const key=sumarMes(mk,-i);
     mesesBar.push(mesLabel(key).substring(0,3)+' '+key.substring(2,4));
     const als=getAlumnasMes(key);
-    let mens=0,proy=0;
+    const b=balanceMes(key), mens=b.mensualidades;
+    let proy=0;
     als.forEach(a=>{
-      const e=estadoMes(a,key);
-      proy+=e.valor;
-      mens+=e.abonado;
+      proy+=valorMensualidad(a,key).valor;
     });
-    const otros=totalOtrosIngresosMes(key);
+    const otros=b.totalIngresos-mens;
     mensualidadesBar.push(Math.round(mens/1000));
     otrosIngBar.push(Math.round(otros/1000));
     proyectadosBar.push(Math.round(proy/1000));
-    const hon=honorariosMes(key);
-    const var_=totalGastosRegistrados(key);
-    honorariosBar.push(Math.round(hon/1000));
-    variosBar.push(Math.round(var_/1000));
+    const gasto=n=>(b.gastos.find(g=>g.nombre===n)||{}).valor||0;
+    honorariosBar.push(Math.round((gasto('Honorarios de profesores')+gasto('Honorarios de rumba'))/1000));
+    variosBar.push(Math.round(gasto('Gastos registrados')/1000));
+    sudGastoBar.push(Math.round(gasto('Costos de sudaderas')/1000));
   }
 
   // ── Destruir instancias previas ──
@@ -342,7 +340,7 @@ function renderDashCharts(mk,activas){
     if(elP) elP._ch=new Chart(elP,{type:'bar',
       data:{labels:mesesBar,datasets:[
         {label:'Mensualidades',data:mensualidadesBar,backgroundColor:'rgba(26,160,83,.85)',borderRadius:0,borderSkipped:false,stack:'ing'},
-        {label:'Otros ingresos',data:otrosIngBar,backgroundColor:'rgba(201,168,0,.85)',borderRadius:4,borderSkipped:false,stack:'ing'},
+        {label:'Todo lo demás',data:otrosIngBar,backgroundColor:'rgba(201,168,0,.85)',borderRadius:4,borderSkipped:false,stack:'ing'},
         {label:'Proyectado',data:proyectadosBar,backgroundColor:'rgba(58,87,232,.2)',borderRadius:4,borderSkipped:false,stack:'proy'}
       ]},
       options:{responsive:true,maintainAspectRatio:false,plugins:{legend:baseLegend},
@@ -358,7 +356,8 @@ function renderDashCharts(mk,activas){
     if(elG) elG._ch=new Chart(elG,{type:'bar',
       data:{labels:mesesBar,datasets:[
         {label:'Profesores',data:honorariosBar,backgroundColor:'rgba(58,87,232,.75)',borderRadius:0,borderSkipped:false,stack:'g'},
-        {label:'Gastos',data:variosBar,backgroundColor:'rgba(176,16,32,.7)',borderRadius:4,borderSkipped:false,stack:'g'}
+        {label:'Costos de sudaderas',data:sudGastoBar,backgroundColor:'rgba(201,168,0,.8)',borderRadius:0,borderSkipped:false,stack:'g'},
+        {label:'Gastos registrados',data:variosBar,backgroundColor:'rgba(176,16,32,.7)',borderRadius:4,borderSkipped:false,stack:'g'}
       ]},
       options:{responsive:true,maintainAspectRatio:false,plugins:{legend:baseLegend},
         scales:{

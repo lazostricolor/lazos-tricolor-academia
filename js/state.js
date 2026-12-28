@@ -27,7 +27,7 @@ const FB_CONFIG = {
 const TARIFAS = [
   { desde:'2024-04', base:70000, familiar:50000, medio:35000, medioFamiliar:25000 },
 ];
-const HONOR_POR_CLASE = 50000;
+const HONOR_POR_CLASE = 50000;   // solo si el profesor no tiene valor por clase
 // ── Categorías: TODO el panel sale de esta lista ──
 // id: lo que se guarda en cada alumna (no cambiarlo: rompería el historial)
 // nombre / sub: cómo se muestra · dias: días de clase (0=dom … 6=sáb)

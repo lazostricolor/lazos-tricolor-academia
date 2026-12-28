@@ -103,6 +103,7 @@ function guardarProfesor(){
 function verFichaProfesor(id){
   const p=DB.profesores.find(x=>x.id===id);
   if(!p) return;
+  const vc=_valorClaseProf(p);
   document.getElementById('modal-ficha-prof-title').textContent=p.nombre;
   // Calcular stats
   let totalClases=0;
@@ -113,13 +114,13 @@ function verFichaProfesor(id){
   const semanas=Object.keys(DB.clases[id]||{}).sort().reverse().slice(0,8);
   let histHtml=semanas.map(s=>{
     const [d0,d1]=s.split('_');
-    return`<div class="hist-item"><span style="font-size:12px">${d0} → ${d1}</span><span style="font-weight:700;color:var(--col)">${DB.clases[id][s]} clases — ${formatCOP(DB.clases[id][s]*HONOR_POR_CLASE)}</span></div>`;
+    return`<div class="hist-item"><span style="font-size:12px">${d0} → ${d1}</span><span style="font-weight:700;color:var(--col)">${DB.clases[id][s]} clases — ${formatCOP(DB.clases[id][s]*vc)}</span></div>`;
   }).join('') || '<p style="color:var(--muted);font-size:12px">Sin historial</p>';
 
   document.getElementById('modal-ficha-prof-body').innerHTML=`
     <div class="prof-stats-grid">
       <div class="prof-stat"><div class="val">${totalClases}</div><div class="lab">Total Clases</div></div>
-      <div class="prof-stat"><div class="val">${formatCOP(totalClases*HONOR_POR_CLASE)}</div><div class="lab">Honorarios Totales</div></div>
+      <div class="prof-stat"><div class="val">${formatCOP(totalClases*vc)}</div><div class="lab">Honorarios Totales</div></div>
       <div class="prof-stat"><div class="val">${clasesSem}</div><div class="lab">Clases Esta Semana</div></div>
     </div>
     <div style="margin-bottom:12px">

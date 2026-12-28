@@ -35,6 +35,7 @@ js/
   cobros.js         Lista de cobro por WhatsApp y marca de «avisada»
   asistencias.js    Asistencias y ranking
   profesores.js     Profesores y honorarios
+  balance.js        Balance mensual único: ingresos, gastos y ganancia (Dashboard y Finanzas)
   finanzas.js       Finanzas
   presentaciones.js Presentaciones
   gastos.js         Registro único de gastos (lee también los viejos de Finanzas)

@@ -9,31 +9,38 @@ function renderFinanzas(){
   const mk=mesSec.fin;
   document.getElementById('fin-mes-label').textContent=mesLabel(mk);
   const activas=getAlumnasMes(mk);
-  let ingTotal=0,pendTotal=0;
-  activas.forEach(a=>{
-    const e=estadoMes(a,mk);
-    ingTotal+=e.abonado; pendTotal+=e.saldo;
-  });
-  ingTotal+=totalOtrosIngresosMes(mk); // sumar otros ingresos del mes
-  const gastosMes=gastosDelMes(mk);
-  const gastosTotal=totalGastosRegistrados(mk);
+  const bal=balanceMes(mk), gastosMes=gastosDelMes(mk), faltan=textoFaltan(bal);
   // Honorarios semana actual
   const sk=semKey(0);
   let honorSemana=0;
-  DB.profesores.forEach(p=>{ honorSemana+=clasesSemana(p.id,sk)*HONOR_POR_CLASE; });
-  const balance=ingTotal-gastosTotal;
+  DB.profesores.forEach(p=>{ honorSemana+=clasesSemana(p.id,sk)*_valorClaseProf(p); });
+  const filas=l=>l.filter(x=>x.valor).map(x=>`<tr><td>${esc(x.nombre)}</td><td style="text-align:right;white-space:nowrap">${formatCOP(x.valor)}</td></tr>`).join('')
+    ||'<tr><td colspan="2" style="color:var(--muted)">Nada registrado este mes</td></tr>';
+  const total=(t,v)=>`<tr style="font-weight:700;background:var(--card2)"><td>${t}</td><td style="text-align:right;white-space:nowrap">${formatCOP(v)}</td></tr>`;
 
   document.getElementById('fin-content').innerHTML=`
     <div class="fin-summary">
-      <div class="fin-card pos"><div class="label">Ingresos</div><div class="val">${formatCOP(ingTotal)}</div></div>
-      <div class="fin-card neg"><div class="label">Gastos</div><div class="val">${formatCOP(gastosTotal)}</div></div>
-      <div class="fin-card ${balance>=0?'pos':'neg'}"><div class="label">Balance</div><div class="val">${formatCOP(balance)}</div></div>
+      <div class="fin-card pos"><div class="label">Ingresos</div><div class="val">${formatCOP(bal.totalIngresos)}</div></div>
+      <div class="fin-card neg"><div class="label">Gastos</div><div class="val">${formatCOP(bal.totalGastos)}</div></div>
+      <div class="fin-card ${bal.ganancia>=0?'pos':'neg'}"><div class="label">Ganancia del mes</div><div class="val">${formatCOP(bal.ganancia)}</div>${faltan?`<div style="font-size:11px;color:var(--warning);margin-top:4px">${esc(faltan)}</div>`:''}</div>
       <div class="fin-card col"><div class="label">Honor. Semana Actual</div><div class="val">${formatCOP(honorSemana)}</div></div>
     </div>
 
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+    <div class="fin-dos" style="margin-bottom:16px">
       <div class="table-card">
-        <div class="table-card-header"><h3>💰 Ingresos del Mes</h3></div>
+        <div class="table-card-header"><h3>De dónde entró</h3></div>
+        <table><tbody>${filas(bal.ingresos)}${total('Total ingresos',bal.totalIngresos)}</tbody></table>
+      </div>
+      <div class="table-card">
+        <div class="table-card-header"><h3>En qué se fue</h3></div>
+        <table><tbody>${filas(bal.gastos)}${total('Total gastos',bal.totalGastos)}</tbody></table>
+      </div>
+    </div>
+    ${bal.avisos.length?`<ul style="margin:0 0 16px;padding-left:18px;font-size:12px;color:var(--muted)">${bal.avisos.map(a=>`<li>${esc(a)}</li>`).join('')}</ul>`:''}
+
+    <div class="fin-dos">
+      <div class="table-card">
+        <div class="table-card-header"><h3>💳 Mensualidades del Mes</h3></div>
         <table>
           <thead><tr><th>Alumna</th><th>Valor</th><th>Estado</th></tr></thead>
           <tbody>${activas.map(a=>{
@@ -45,7 +52,7 @@ function renderFinanzas(){
       </div>
 
       <div class="table-card">
-        <div class="table-card-header"><h3>📉 Gastos del Mes</h3><button class="btn btn-primary btn-sm" onclick="abrirModalGastoV(null,'${mk}')">➕ Nuevo gasto</button></div>
+        <div class="table-card-header"><h3>📉 Gastos registrados</h3><button class="btn btn-primary btn-sm" onclick="abrirModalGastoV(null,'${mk}')">➕ Nuevo gasto</button></div>
         <table>
           <thead><tr><th>Concepto</th><th>Monto</th><th></th></tr></thead>
           <tbody>${gastosMes.map(g=>`
@@ -58,6 +65,7 @@ function renderFinanzas(){
     </div>
   `;
   renderFinanzasChart(mk);
+  refrescarAlCargarBalance('finanzas');
 }
 
 // ── Gráfico Finanzas — inyectado después de render ──
@@ -69,10 +77,8 @@ function renderFinanzasChart(mk){
     for(let i=5;i>=0;i--){
       const key=sumarMes(mk,-i);
       mesesF.push(mesLabel(key).substring(0,3));
-      let ing2=0,gst2=0;
-      getAlumnasMes(key).forEach(a2=>{ing2+=estadoMes(a2,key).abonado;});
-      gst2=totalGastosMes(key);
-      ingF.push(Math.round(ing2/1000)); gastF.push(Math.round(gst2/1000)); balF.push(Math.round((ing2-gst2)/1000));
+      const b=balanceMes(key);
+      ingF.push(Math.round(b.totalIngresos/1000)); gastF.push(Math.round(b.totalGastos/1000)); balF.push(Math.round(b.ganancia/1000));
     }
     const fc=document.getElementById('fin-content');
     if(!fc) return;
@@ -85,7 +91,7 @@ function renderFinanzasChart(mk){
       data:{labels:mesesF,datasets:[
         {label:'Ingresos',data:ingF,borderColor:'rgba(26,160,83,1)',backgroundColor:'rgba(26,160,83,.1)',tension:.3,fill:true,pointRadius:4,borderWidth:2},
         {label:'Gastos',data:gastF,borderColor:'rgba(176,16,32,1)',backgroundColor:'rgba(176,16,32,.08)',tension:.3,fill:true,pointRadius:4,borderWidth:2},
-        {label:'Balance',data:balF,borderColor:'rgba(58,87,232,1)',backgroundColor:'transparent',tension:.3,borderDash:[5,3],pointRadius:4,borderWidth:2}
+        {label:'Ganancia',data:balF,borderColor:'rgba(58,87,232,1)',backgroundColor:'transparent',tension:.3,borderDash:[5,3],pointRadius:4,borderWidth:2}
       ]},
       options:{responsive:true,maintainAspectRatio:false,
         plugins:{legend:{labels:{color:'#8a92a6',font:{size:11},boxWidth:10,padding:10}}},

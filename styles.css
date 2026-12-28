@@ -382,6 +382,8 @@ select:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-lt)}
 .asist-cell.nodia{background:transparent;color:#dee2e6;cursor:default}
 
 /* ── FINANZAS ── */
+.fin-dos{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:768px){.fin-dos{grid-template-columns:1fr}}
 .fin-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin-bottom:24px}
 .fin-card{
   background:#fff;border-radius:var(--r);padding:20px;
