@@ -88,8 +88,11 @@ Para probar en local: `python3 -m http.server 8000` y abrir `http://localhost:80
    (`updateTime`) que este equipo conoce; si otro equipo escribió entretanto,
    se fusiona con `mergeDB` antes de reintentar, y ahí gana el `_ts_` más nuevo.
    El autosave de 2 minutos solo sube si `hayCambiosSinSubir()`.
-   Ojo: en esa fusión un borrado todavía puede revivir si el otro equipo aún
-   tenía el registro (falta un sistema de "lápidas").
+   **Todo borrado llama `marcarBorrado(sección, id)`** (la "lápida"): sin ella, el
+   registro vuelve en cuanto sincroniza un equipo que aún lo tenía. Dentro de un
+   registro: `marcarBorrado(ambitoAnidado('rifas', rifa.id, 'nums'), clave)`.
+   **Toda alta o edición sella `_editTs`** en lo que tocó (el aporte, no solo el recaudo).
+   Ids numéricos nuevos: `nuevoIdNumerico()`, nunca `DB.nextId++`.
 
 5. **Nada de `onclick` inline con IDs interpolados.** Usa `data-*` + delegación
    (`elemento.onclick = ...`, no `addEventListener`, que se acumula en cada render).

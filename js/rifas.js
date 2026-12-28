@@ -89,6 +89,7 @@ function _normalizarNumsRifa(rifa){
       return f;
     });
     a.pagados=nuevosPag; delete a.pagado; delete a.fechaPago;
+    a._editTs=Date.now();
   });
   if(rifa.ganador!==null&&rifa.ganador!==undefined&&rifa.ganador!=='') rifa.ganador=_fmtR(rifa,rifa.ganador);
 }
@@ -118,15 +119,7 @@ function contarBolsaRifa(){
   el.textContent = p.nums.length + ' números' + (p.repetidos.length ? ' · '+p.repetidos.length+' repetido(s) se ignorarán' : '');
 }
 
-function _numsPagados(asig){
-  if(asig.pagados) return asig.pagados;
-  var out={};
-  if(asig.pagado==='pagado'){
-    (asig.numeros||[]).forEach(function(n){ out[String(n)] = asig.fechaPago||''; });
-  }
-  return out;
-}
-
+// _numsPagados() y claveNum() viven en merge.js: la fusión también las usa
 function togglePagoNumero(rifaId, key, num){
   var rifa=(DB.rifas||[]).find(function(r){return r.id===String(rifaId);});
   if(!rifa||!rifa.nums||!rifa.nums[key]) return;
@@ -134,6 +127,9 @@ function togglePagoNumero(rifaId, key, num){
   if(!asig.pagados) asig.pagados=_numsPagados(asig);
   delete asig.pagado; delete asig.fechaPago; // limpiar legacy
   var k=String(num);
+  // Hora de este cobro: la fusión decide número por número
+  if(!asig._pagTs) asig._pagTs={};
+  asig._pagTs[claveNum(k)]=Date.now();
   if(asig.pagados[k]!==undefined){
     delete asig.pagados[k];
     toast('Nº '+k+' marcado como pendiente','info');
@@ -231,7 +227,8 @@ function guardarRifa(){
     sorteo,
     valorNum, totalNums, meta,
     desc:     document.getElementById('rif-desc').value.trim(),
-    tipo, bolsa, cifras
+    tipo, bolsa, cifras,
+    _editTs: Date.now()
     // ⚠️ NUNCA incluir nums ni ganador aquí: al editar deben conservarse intactos
   };
   if(editRifaId){
@@ -270,6 +267,7 @@ function guardarRifa(){
 function eliminarRifa(id){
   if(!confirm('¿Eliminar esta rifa? Se perderán todos los números asignados.')) return;
   DB.rifas = (DB.rifas||[]).filter(function(r){return String(r.id)!==String(id);});
+  marcarBorrado('rifas',id);
   _saveRifas();
   renderRifas();
   toast('Rifa eliminada');
@@ -501,7 +499,9 @@ function guardarNumsAlumna(){
     numeros: numeros.map(function(n){ return _fmtR(rifa,n); }).sort(_ordenNum),
     pagados: pagados,
     nota:    document.getElementById('nums-nota').value.trim(),
-    nombreExt: isExt ? (nombreExtVal||'Externo') : undefined
+    nombreExt: isExt ? (nombreExtVal||'Externo') : undefined,
+    _pagTs:  prevAsig._pagTs || {},
+    _editTs: Date.now()
   };
 
   cerrarModal('modal-nums-alumna');
@@ -521,6 +521,7 @@ function quitarNumsAlumna(){
   var rifa = (DB.rifas||[]).find(function(r){return r.id===numsRifaId;});
   if(!rifa) return;
   if(rifa.nums) delete rifa.nums[numsAlumnaId];
+  marcarBorrado(ambitoAnidado('rifas',rifa.id,'nums'), numsAlumnaId);
   cerrarModal('modal-nums-alumna');
   _saveRifas();
   renderRifas();
@@ -604,6 +605,7 @@ function guardarGanador(){
     if(!confirm('⛔ El número '+num+' NO está pagado y no entra en juego.\n\n¿Registrarlo de todas formas como número sorteado?')) return;
   }
   rifa.ganador = num;
+  rifa._editTs = Date.now();
   cerrarModal('modal-ganador');
   renderRifas();
   tsSeccion('rifas');

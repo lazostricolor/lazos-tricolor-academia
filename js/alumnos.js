@@ -316,7 +316,7 @@ async function guardarAlumna(){
   } else {
     // Si viene de una preinscripción, se guarda también lo que no está en el formulario
     // del panel (salud, encuesta, autorizaciones, motivo, comentarios)
-    const nuevo={id:DB.nextId++,...(_preinscExtra||{}),...datos,_editTs:Date.now()};
+    const nuevo={id:nuevoIdNumerico(),...(_preinscExtra||{}),...datos,_editTs:Date.now()};
     _preinscExtra=null;
     DB.alumnos.push(nuevo);
   }

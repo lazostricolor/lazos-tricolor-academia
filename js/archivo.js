@@ -81,6 +81,8 @@ function eliminarAlumnaDefinitivo(idx){
     DB.alumnosHistoricas.push({ id:a.id, nombre:a.nombre, categoria:a.categoria, fechaIngreso:a.fechaIngreso, fechaRetiro:a.fechaRetiro });
   }
   DB.alumnosRetirados.splice(idx,1);
+  marcarBorrado('alumnosRetirados',a.id);
+  marcarBorrado('alumnos',a.id);   // un equipo sin sincronizar puede tenerla aún como activa
   tsSeccion('alumnosRetirados');
   saveBackground(); renderArchivo(); toast('🗑️ '+a.nombre+' quitada del archivo — su historial se conservó');
 }
@@ -90,6 +92,8 @@ function eliminarProfesorDefinitivo(idx){
   if(!p) return;
   if(!confirm('⚠️ ¿Eliminar DEFINITIVAMENTE a '+p.nombre+'? Esta acción no se puede deshacer.')) return;
   DB.profesoresRetirados.splice(idx,1);
+  marcarBorrado('profesoresRetirados',p.id);
+  marcarBorrado('profesores',p.id);
   tsSeccion('profesoresRetirados');
   saveBackground(); renderArchivo(); toast('🗑️ Profesor eliminado definitivamente');
 }

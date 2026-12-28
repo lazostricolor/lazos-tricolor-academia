@@ -54,7 +54,6 @@ function renderConfig(){
           <div>🎭 <strong style="color:var(--text)">Presentaciones:</strong> ${DB.presentaciones.length}</div>
           <div>📅 <strong style="color:var(--text)">Fundación:</strong> 27 de abril de 2024</div>
           <div>📍 <strong style="color:var(--text)">Sede:</strong> Soacha, Cundinamarca 🇨🇴🇻🇪</div>
-          <div>🔢 <strong style="color:var(--text)">Próximo ID:</strong> ${DB.nextId}</div>
           <div>💻 <strong style="color:var(--text)">Versión:</strong> 2.0 — GitHub Pages</div>
         </div>
         ${_filaPesoDB()}
@@ -102,7 +101,11 @@ function importarJSON(input){
     try{
       const j=JSON.parse(e.target.result);
       if(!j.alumnos) throw new Error('Formato inválido');
+      const borrados=DB._borrados;
       DB=Object.assign(DB,j);
+      // Lo que trae el respaldo vuelve aunque se hubiera borrado; los demás borrados siguen
+      DB._borrados=borrados||{};
+      restaurarBorrados(DB);
       // El respaldo trae sus _ts_ viejos: sin re-sellar, el siguiente merge
       // con la nube podía descartar lo importado.
       Object.keys(j).forEach(k=>{ if(!k.startsWith('_') && j[k] && typeof j[k]==='object') tsSeccion(k); });

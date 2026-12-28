@@ -228,6 +228,7 @@ function guardarRecaudo(){
 function eliminarRecaudo(id){
   if(!confirm('¿Eliminar este recaudo? Se perderán todos los aportes registrados.')) return;
   DB.recaudos=(DB.recaudos||[]).filter(function(r){ return String(r.id)!==String(id); });
+  marcarBorrado('recaudos',id);
   _saveRecaudos();
   renderRecaudos();
   toast('Recaudo eliminado');
@@ -288,7 +289,7 @@ function borrarAporte(){
   const rec = (DB.recaudos||[]).find(function(r){return r.id===aporteRecaudoId;});
   if(!rec) return;
   if(rec.aportes) {
-    rec.aportes[String(aporteAlumnaId)] = {monto:0,cantidad:0,fecha:'',nota:'',pagado:false};
+    rec.aportes[String(aporteAlumnaId)] = {monto:0,cantidad:0,fecha:'',nota:'',pagado:false,_editTs:Date.now()};
   }
   cerrarModal('modal-aporte');
   _saveRecaudos();
