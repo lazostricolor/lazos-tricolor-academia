@@ -131,7 +131,9 @@ function descargarReciboJPG(){
   if(typeof html2canvas === 'undefined'){ toast('Cargando herramienta de imagen, intenta de nuevo en un segundo...','info'); return; }
 
   toast('⏳ Generando imagen...');
-  html2canvas(ticket, {scale:3, backgroundColor:'#ffffff', useCORS:true}).then(function(canvas){
+  html2canvas(ticket, {scale:3, backgroundColor:'#ffffff', useCORS:true,
+    // En el celular el recibo se muestra reducido (styles.css); la imagen sale siempre a tamaño completo
+    onclone: d => { const w = d.getElementById('recibo-canvas-wrap'); if(w) w.style.zoom = 1; }}).then(function(canvas){
     const url = canvas.toDataURL('image/jpeg', 0.95);
     const a = document.createElement('a');
     const nombreArchivo = 'Recibo_' + (_reciboActual?_reciboActual.nombre.replace(/[^a-zA-Z0-9]/g,'_'):'mensualidad')

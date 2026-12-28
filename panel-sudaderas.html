@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Sudaderas 2026 — Lazos Tricolor</title>
 
 <!-- Mismo CSS del panel principal: menú, encabezado, botones y colores -->
@@ -112,6 +112,36 @@
   #sud-login p{color:var(--muted);font-size:13px;margin-bottom:20px}
 
   @media(max-width:900px){ .sud-cards{grid-template-columns:repeat(2,1fr)} }
+
+  /* Celular: ventanas pegadas abajo, botones grandes y siempre a la vista */
+  @media (max-width:700px), (max-height:500px){
+    .sud-ov{align-items:flex-end;padding:0}
+    .sud-modal{max-width:none!important;max-height:100dvh;overflow-y:auto;overscroll-behavior:contain;
+               border-radius:16px 16px 0 0;padding:18px 16px 0;display:flex;flex-direction:column}
+    .sud-modal > *{flex-shrink:0}
+    .sud-modal > img{align-self:center}
+    #sud-verLista{max-height:none!important}
+    /* El mensaje de error va antes de los botones, donde sí se ve */
+    .sud-actions{order:9;position:sticky;bottom:0;background:#fff;margin:6px -16px 0;
+                 padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--border)}
+    .sud-actions .sud-btn{flex:1 1 auto;min-height:48px;font-size:15px}
+    .sud-btn.sud-sm{min-height:44px;min-width:44px;font-size:14px}
+    .sud-input{font-size:16px;min-height:46px}
+    .sud-abono{flex-direction:column;align-items:stretch!important}
+    .sud-abono-btns{justify-content:flex-start!important}
+    .sud-abono-btns [data-aprobar],.sud-abono-btns [data-rechazar]{flex:1 1 calc(50% - 6px)}
+    .sud-abono-btns [data-aprobar]~[data-editar],.sud-abono-btns [data-aprobar]~[data-borrar]{flex:1 1 calc(50% - 6px)}
+    .sud-abono-btns .sud-badge{align-self:center;margin-right:auto}
+    .sud-link{font-size:13px;padding:8px 4px}
+    .sud-toast{bottom:auto;top:12px;width:max-content;max-width:92vw}
+  }
+  @media (max-width:700px){
+    .sud-cuotas{display:none}
+    .sud-boxhead{flex-wrap:wrap;gap:8px}
+    .sud-cc-cols{grid-template-columns:minmax(0,1fr)}
+    .sud-progress,.sud-dona{min-width:0;flex:1 1 100%}
+    .sud-card .sud-val{font-size:18px}
+  }
 </style>
 </head>
 <body>
@@ -173,9 +203,9 @@
   <!-- MAIN -->
   <div id="main">
     <header id="header">
-      <button id="menu-toggle" onclick="sudAbrirMenu()">☰</button>
+      <button id="menu-toggle" aria-label="Abrir menú" onclick="sudAbrirMenu()">☰</button>
       <div class="header-title" id="header-title">👕 Sudaderas 2026</div>
-      <div style="margin-left:auto;font-size:11.5px;color:var(--muted);white-space:nowrap">
+      <div class="sud-cuotas" style="margin-left:auto;font-size:11.5px;color:var(--muted);white-space:nowrap">
         3 cuotas · 15 ago / 15 sep / 15 oct
       </div>
     </header>
@@ -468,6 +498,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <!-- sudaderas.js vive en la RAÍZ del repositorio, no en js/ — igual que antes -->
+<script src="js/movil.js"></script>
 <script src="sudaderas.js"></script>
 <!-- Extensiones que SOLO usa el panel. Debe ir después de sudaderas.js -->
 <script src="sudaderas-admin.js"></script>
@@ -983,10 +1014,10 @@ function abrirAbonos(rid){
       ? `<button class="sud-link" data-img="${esc(a.soporte)}">ver soporte</button>`
       : `<span style="color:#b45309;font-weight:600">⚠ sin soporte</span>`;
     return `<div style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <div class="sud-abono" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
         <div><b style="font-variant-numeric:tabular-nums">${Sudaderas.formatoDinero(a.monto)}</b>
           <div style="font-size:11px;color:var(--muted)">${fs} · ${verFoto}${editado}</div></div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${acciones}</div>
+        <div class="sud-abono-btns" style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${acciones}</div>
       </div>
     </div>`;
   }).join('') : `<div style="color:var(--muted);font-size:13px;padding:8px 0">Aún no hay abonos.</div>`;

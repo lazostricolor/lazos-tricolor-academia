@@ -121,16 +121,16 @@ function renderPreinscripciones() {
           <td>${estadoBadge(p.estado)}</td>
           <td>
             <div style="display:flex;gap:4px;flex-wrap:wrap">
-              <button class="btn btn-ghost btn-sm btn-icon" title="Ver detalles" data-accion="ver" data-idx="${i}">👁️</button>
+              <button class="btn btn-ghost btn-sm btn-icon" title="Ver detalles" data-accion="ver" data-idx="${i}">👁️<span class="solo-movil"> Ver ficha</span></button>
               ${p.estado==='pendiente'?`
-                <button class="btn btn-primary btn-sm" data-accion="aprobar" data-idx="${i}" title="Aprobar">✅</button>
-                <button class="btn btn-danger btn-sm" data-accion="rechazar" data-idx="${i}" title="Rechazar">❌</button>
+                <button class="btn btn-primary btn-sm" data-accion="aprobar" data-idx="${i}" title="Aprobar">✅<span class="solo-movil"> Aprobar</span></button>
+                <button class="btn btn-danger btn-sm" data-accion="rechazar" data-idx="${i}" title="Rechazar">❌<span class="solo-movil"> Rechazar</span></button>
               `:''}
               ${p.estado==='aprobada'?`
                 <button class="btn btn-primary btn-sm" data-accion="convertir" data-idx="${i}" title="Inscribir como nueva alumna">🎓 Nueva</button>
                 <button class="btn btn-ghost btn-sm" data-accion="actualizar" data-idx="${i}" title="Actualizar alumna ya registrada">🔄 Actualizar</button>
               `:''}
-              <button class="btn btn-ghost btn-sm btn-icon" data-accion="eliminar" data-idx="${i}" title="Eliminar definitivamente" style="color:var(--danger)">🗑️</button>
+              <button class="btn btn-ghost btn-sm btn-icon" data-accion="eliminar" data-idx="${i}" title="Eliminar definitivamente" style="color:var(--danger)">🗑️<span class="solo-movil"> Eliminar</span></button>
             </div>
           </td>
         </tr>`).join('')}
@@ -193,8 +193,10 @@ async function cambiarEstadoPreinsc(docId, nuevoEstado) {
     if (p) p.estado = nuevoEstado;
     renderPreinscripciones();
     toast(nuevoEstado === 'aprobada' ? '✅ Preinscripción aprobada' : '❌ Preinscripción rechazada');
+    return true;
   } catch(e) {
     toast('Error: '+e.message, 'err');
+    return false;
   }
 }
 
@@ -241,14 +243,44 @@ function verDetallePreinsc(idx) {
       ${p.correo?`<a href="mailto:${esc(p.correo)}" class="btn btn-ghost btn-sm">✉️ Email</a>`:''}
     </div>
   `;
+  _pieDetallePreinsc(p);
   abrirModal('modal-hist-pagos');
 }
 
-function actualizarAlumnaExistente(idx) {
+// Botones fijos al pie de la ficha: decidir ahí mismo, sin volver a la lista.
+// Al aprobar, la ventana sigue abierta y ofrece el paso que sigue: inscribirla.
+function _pieDetallePreinsc(p) {
+  const pie = document.getElementById('modal-hist-pie');
+  const boton = (accion, clase, texto) => `<button class="btn ${clase}" data-accion="${accion}">${texto}</button>`;
+  pie.innerHTML = p.estado === 'pendiente'
+    ? boton('rechazada', 'btn-danger', '❌ Rechazar') + boton('aprobada', 'btn-primary', '✅ Aprobar')
+    : p.estado === 'aprobada'
+    ? boton('actualizar', 'btn-ghost', '🔄 Actualizar alumna') + boton('convertir', 'btn-primary', '🎓 Inscribir')
+    : '';
+  // El índice se busca de nuevo: con un filtro puesto, la lista cambia al aprobar
+  const indice = () => {
+    const filtro = document.getElementById('preinsc-filtro')?.value || '';
+    return (filtro ? _preinscripciones.filter(x => x.estado === filtro) : _preinscripciones).indexOf(p);
+  };
+  pie.onclick = async e => {
+    const accion = e.target.closest('button[data-accion]')?.dataset.accion;
+    if (!accion) return;
+    if (accion === 'convertir')  return convertirAAlumna(indice(), p);
+    if (accion === 'actualizar') return actualizarAlumnaExistente(indice(), p);
+    pie.querySelectorAll('button').forEach(b => { b.disabled = true; });
+    const ok = await cambiarEstadoPreinsc(p._id, accion);
+    // Mientras respondía la nube pudieron cerrar esta ficha o abrir otra
+    if (!pie.contains(e.target)) return;
+    if (ok && accion === 'rechazada') cerrarModal('modal-hist-pagos');
+    else _pieDetallePreinsc(_preinscripciones.find(x => x._id === p._id) || p);
+  };
+}
+
+function actualizarAlumnaExistente(idx, deFicha) {
   const lista = document.getElementById('preinsc-filtro')?.value
     ? _preinscripciones.filter(p => p.estado === document.getElementById('preinsc-filtro').value)
     : _preinscripciones;
-  const p = lista[idx];
+  const p = deFicha || lista[idx];
   if (!p) return;
 
   // Crear selector de alumnas existentes
@@ -275,22 +307,19 @@ function actualizarAlumnaExistente(idx) {
       Todos los datos que llegaron en la ficha (contacto, acudiente, emergencia, tallas, salud, encuesta y autorizaciones).
       No se tocan la categoría, la foto, los pagos ni las asistencias.
     </div>
-    <div style="display:flex;gap:10px;justify-content:flex-end">
-      <button class="btn btn-ghost" onclick="cerrarModal('modal-hist-pagos')">Cancelar</button>
-      <button class="btn btn-primary" id="btn-confirmar-actualizar">🔄 Actualizar alumna</button>
-    </div>
   `;
-  document.getElementById('btn-confirmar-actualizar').onclick = () => confirmarActualizarAlumna(p._id, idx);
+  const pie = document.getElementById('modal-hist-pie');
+  pie.onclick = null;
+  pie.innerHTML = `
+      <button class="btn btn-ghost" onclick="cerrarModal('modal-hist-pagos')">Cancelar</button>
+      <button class="btn btn-primary" id="btn-confirmar-actualizar">🔄 Actualizar alumna</button>`;
+  document.getElementById('btn-confirmar-actualizar').onclick = () => confirmarActualizarAlumna(p);
   abrirModal('modal-hist-pagos');
 }
 
-function confirmarActualizarAlumna(preinscId, preinscIdx) {
+function confirmarActualizarAlumna(p) {
   const alumnaId = parseInt(document.getElementById('sel-alumna-actualizar').value);
   const alumna = DB.alumnos.find(a => a.id === alumnaId);
-  const lista = document.getElementById('preinsc-filtro')?.value
-    ? _preinscripciones.filter(p => p.estado === document.getElementById('preinsc-filtro').value)
-    : _preinscripciones;
-  const p = lista[preinscIdx];
   if (!alumna || !p) return;
 
   if(!confirm('¿Actualizar los datos de '+alumna.nombre+' con la información de la preinscripción?')) return;
@@ -313,7 +342,7 @@ function confirmarActualizarAlumna(preinscId, preinscIdx) {
   if(p.experiencia) alumna.experiencia = p.experiencia;
 
   // Marcar preinscripción como procesada
-  cambiarEstadoPreinsc(preinscId, 'aprobada');
+  cambiarEstadoPreinsc(p._id, 'aprobada');
 
   cerrarModal('modal-hist-pagos');
   tsSeccion('alumnos');
@@ -321,11 +350,11 @@ function confirmarActualizarAlumna(preinscId, preinscIdx) {
   toast('✅ Datos de '+alumna.nombre+' actualizados correctamente');
 }
 
-function convertirAAlumna(idx) {
+function convertirAAlumna(idx, deFicha) {
   // idx viene de la lista renderizada (filtrada o completa según filtro activo)
   const filtro = document.getElementById('preinsc-filtro')?.value || '';
   const listaActual = filtro ? _preinscripciones.filter(p=>p.estado===filtro) : _preinscripciones;
-  const p = listaActual[idx] || _preinscripciones[idx];
+  const p = deFicha || listaActual[idx] || _preinscripciones[idx];
   if (!p) return;
   if (!confirm('¿Convertir a ' + p.nombre + ' en alumna activa?')) return;
 

@@ -25,6 +25,7 @@ styles.css          Todos los estilos
 js/
   state.js          Constantes (precios, categorías, URLs) y el objeto DB
   utils.js          Fechas, formato COP, toast, helpers de modales, reloj
+  movil.js          Tablas como tarjetas en el celular (lo demás está en styles.css, sección CELULAR)
   auth.js           Login con Google (Firebase Auth) y token para Firestore
   merge.js          ⚠️ NÚCLEO CRÍTICO — mergeDB y fusión por id (probado con npm test)
   firebase.js       ⚠️ NÚCLEO CRÍTICO — sync, guardado con control de versión, snapshots

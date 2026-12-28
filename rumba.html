@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Rumba · Lazos Tricolor</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -248,7 +248,8 @@ dialog::backdrop{background:rgba(15,20,45,.55)}
   .rejilla,.rejilla.ancha,.rejilla.chica{grid-template-columns:1fr}
   .herr .der{margin-left:0}
   .herr .btn.prim{flex:1}
-  .graficos{grid-template-columns:1fr}
+  .graficos,.cuentas-grid,.cuentas-grid .lista{grid-template-columns:minmax(0,1fr)}
+  .cuentas-grid .btn{white-space:normal}
   .lienzo{height:230px}
   .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .kpis.k5{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -260,6 +261,16 @@ dialog::backdrop{background:rgba(15,20,45,.55)}
   .guardar-fijo{bottom:calc(84px + env(safe-area-inset-bottom))}
   .guardar-fijo .btn{width:100%}
   #toast{bottom:calc(88px + env(safe-area-inset-bottom))}
+  .btn.peq{min-height:44px;padding:8px 16px;font-size:.95rem}
+  .alumna.sol .acciones .btn{flex:1}
+  .usuario button{min-height:40px}
+  /* Ventanas: pegadas abajo, sin salirse de la pantalla y con Guardar siempre a la vista */
+  dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max-height:100dvh;overflow-x:hidden;overscroll-behavior:contain}
+  .dlg{padding:18px 16px 0;grid-template-columns:minmax(0,1fr)}
+  .dlg label.chk{white-space:normal;min-height:44px}
+  .dlg .opciones{grid-template-columns:repeat(auto-fit,minmax(96px,1fr))}
+  .dlg .pie{position:sticky;bottom:0;background:var(--sup);margin:0 -16px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--linea);flex-wrap:wrap}
+  .dlg .pie .btn{flex:1 1 auto;min-height:48px;margin-right:0}
 }
 @media (max-width:520px){
   .totales{grid-template-columns:1fr 1fr}

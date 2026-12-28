@@ -104,7 +104,7 @@ body{font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--tex
 .btn-salir:hover{background:var(--danger);color:#fff}
 
 /* ── MAIN ── */
-#main{flex:1;margin-left:260px;display:flex;flex-direction:column;min-height:100vh}
+#main{flex:1;min-width:0;margin-left:260px;display:flex;flex-direction:column;min-height:100vh}
 
 /* ── HEADER ── */
 #header{
@@ -600,6 +600,11 @@ select:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-lt)}
   .charts-row,.donuts-row{grid-template-columns:1fr 1fr}
 }
 @media(max-width:900px){
+  /* Menú escondido también en tablet y celular acostado: ocupaba un tercio de la pantalla */
+  #sidebar{transform:translateX(-260px);height:100dvh}
+  #sidebar.open{transform:translateX(0)}
+  #main{margin-left:0}
+  #menu-toggle{display:block;min-width:44px;min-height:44px}
   .charts-row,.donuts-row{grid-template-columns:1fr}
   .fin-summary{grid-template-columns:repeat(2,1fr)}
   .form-grid{grid-template-columns:1fr 1fr}
@@ -614,10 +619,6 @@ select:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-lt)}
   .mes-nav span{min-width:80px;font-size:12px}
 }
 @media(max-width:560px){
-  #sidebar{transform:translateX(-260px)}
-  #sidebar.open{transform:translateX(0)}
-  #main{margin-left:0}
-  #menu-toggle{display:block}
   .cards-grid{grid-template-columns:1fr 1fr}
   .donuts-row{grid-template-columns:1fr}
   .charts-row{grid-template-columns:1fr}
@@ -638,3 +639,161 @@ select:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-lt)}
   .modal-body{padding:16px}
   .modal-footer{padding:12px 16px}
 }
+
+/* ── CELULAR ──────────────────────────────────────────────
+   Reglas generales para todas las secciones y ventanas.
+   Tamaños de toque: 44 px mínimo, 48 px los botones de guardar.
+   Los !important ganan a las columnas escritas en style="…".
+   ───────────────────────────────────────────────────────── */
+.solo-movil,#modal-hist-pie:empty{display:none}
+
+/* Ventanas: pegadas abajo, con los botones siempre a la vista.
+   También con el celular acostado (poca altura). */
+@media (max-width:700px), (max-height:500px){
+  body:has(.modal-overlay.show){overflow:hidden}
+  .modal-overlay{padding:0;align-items:flex-end;overflow:hidden;backdrop-filter:none}
+  .modal{
+    max-width:none!important;max-height:100dvh;margin:0;
+    display:flex;flex-direction:column;border:none;border-radius:16px 16px 0 0;
+  }
+  .modal-header{padding:8px 8px 8px 16px;flex:none;border-radius:16px 16px 0 0}
+  .modal-header h3{min-width:0;overflow-wrap:anywhere}
+  .modal-close{min-width:44px;min-height:44px;flex:none}
+  .modal-body{padding:16px;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+  .modal-footer{
+    flex:none;padding:10px 16px calc(10px + env(safe-area-inset-bottom));
+    background:#fff;border-radius:0;box-shadow:0 -4px 14px rgba(35,45,66,.08);
+  }
+  .modal-footer .btn{flex:1 1 auto;min-height:48px;justify-content:center;font-size:15px;margin-right:0!important}
+  .modal-footer .btn-primary{flex-grow:2}
+  /* Los avisos salen arriba: abajo tapaban el botón de guardar */
+  #toast-container{top:calc(10px + env(safe-area-inset-top));bottom:auto;left:12px;right:12px;align-items:center}
+  .toast{pointer-events:none}
+}
+
+@media (max-width:700px){
+  .solo-movil{display:inline}
+
+  /* Controles: letra de 16 px para que el celular no acerque la pantalla al escribir */
+  .btn,.btn-sm{min-height:44px;font-size:14px;padding:8px 14px;justify-content:center}
+  .btn-icon{min-width:44px;padding:8px 10px}
+  .btn-guardar{min-height:40px}
+  .search-input,select.filter-select,select,textarea,
+  input[type=text],input[type=email],input[type=date],input[type=time],input[type=number],input[type=tel]{
+    font-size:16px!important;min-height:46px;max-width:100%;min-width:0;
+  }
+  input[type=time]{width:100%;border:1px solid var(--border);border-radius:var(--r2);padding:9px 12px;background:#fff;font-family:inherit}
+  .num-input-small{width:72px}
+  .check-group{min-height:44px}
+  .check-group input,td input[type=checkbox]{width:22px;height:22px;flex:none}
+  .mes-nav button{min-width:44px;min-height:40px}
+  .pagination button{min-width:44px;min-height:44px}
+  .ranking-copy-btn,.subtab{min-height:44px}
+  .btn-ojo{min-width:40px;min-height:40px}
+  #clock{display:none}
+  .header-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  /* Encabezado de sección: título arriba, botones en fila debajo */
+  .section-header{flex-direction:row;align-items:center;margin-bottom:16px}
+  .section-title{flex:1 1 100%}
+  .section-header .btn{flex:1 1 auto}
+  .section-header .mes-nav{flex:1 1 100%;justify-content:space-between}
+  .filters .search-input{flex:1 1 100%}
+  .filters select.filter-select{flex:1 1 40%;width:auto}
+  .filters .btn{flex:1 1 100%}
+  .table-card-header{padding:12px}
+  .table-card-header h3{min-width:60%}
+  .modal-footer .btn.btn-danger{flex-grow:1}
+
+  /* Columnas */
+  #content [style*="grid-template-columns:1fr 1fr"],
+  #content [style*="grid-template-columns:2fr 1fr"],
+  #content [style*="grid-template-columns:repeat(auto-fit"]{grid-template-columns:minmax(0,1fr)!important}
+  #content [style*="grid-template-columns:repeat(3"],
+  #content [style*="grid-template-columns:repeat(4"]{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+  .cards-grid,.fin-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .modal-body [style*="grid-template-columns:1fr 1fr"],
+  .modal-body .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px 12px!important}
+  .modal-body [style*="grid-template-columns:1fr 1fr 1fr"],
+  #a-ficha-extra [style*="grid-template-columns"]{grid-template-columns:minmax(0,1fr)!important}
+  .modal-body [style*="grid-template-columns:1fr 1fr 1fr 1fr 1fr"]{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  .modal-body [style*="grid-template-columns"]>*{min-width:0;overflow-wrap:anywhere}
+  .modal-body .form-group[style*="grid-column:2"]{grid-column:1/-1!important}
+  .modal-body .form-group{justify-content:flex-end}
+  .ficha-foto{flex-direction:column;align-items:stretch!important}
+  .ficha-foto>:first-child{align-self:center}
+  .modal-body .form-group:has(textarea){grid-column:1/-1}
+  .modal-body .prof-stats-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
+  .prof-stat{padding:12px 6px}
+  .prof-stat .val{font-size:18px}
+  .stat-card{padding:12px;gap:10px;min-width:0}
+  .stat-icon-wrap{width:38px;height:38px;font-size:18px}
+  .stat-val{font-size:18px;overflow-wrap:anywhere}
+  .stat-label{font-size:11px;letter-spacing:0;overflow-wrap:anywhere}
+  .stat-sub{white-space:normal}
+  .fin-card{padding:14px}
+  .donut-card{min-width:0!important}
+  .charts-row,.donuts-row{grid-template-columns:minmax(0,1fr)}
+  #cal-label{min-width:0!important;flex:1}
+  .section-header>div:has(#cal-label){flex:1 1 100%}
+  .section-header>div:has(#cal-label) .btn{flex:none}
+
+  /* Primero lo que se usa; gráficas y resúmenes, después de la lista */
+  #sec-alumnos.active,#sec-asistencias.active{display:flex;flex-direction:column}
+  #sec-alumnos>*,#sec-asistencias>*{flex:none;min-width:0}
+  #alumnos-resumen,#alumnos-charts,#asist-charts,#asist-ranking{order:2}
+  #sec-pagos .table-card{display:flex;flex-direction:column}
+  #pagos-charts{order:2;margin:16px 0 0}
+  #content #preinsc-stats{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  #preinsc-stats .stat-icon-wrap{display:none}
+  #preinsc-stats .stat-card{text-align:center;padding:10px 4px}
+
+  /* Tablas de varias columnas: cada fila es una tarjeta (títulos en js/movil.js) */
+  .apilable,.apilable>tbody{display:block}
+  .apilable>thead{display:none}
+  .apilable>tbody>tr{display:flex;flex-wrap:wrap;gap:8px 14px;padding:14px 12px;border-bottom:8px solid var(--bg)}
+  .apilable>tbody>tr:last-child{border-bottom:none}
+  .apilable>tbody>tr>td{
+    display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;
+    padding:0;border:none;font-size:14px!important;text-align:left!important;max-width:100%;min-width:0;overflow-wrap:anywhere;
+  }
+  .apilable>tbody>tr>td::before{content:attr(data-th);font-size:11px;font-weight:400;color:#6b7387}
+  .apilable>tbody>tr>td[data-th=""]::before{content:none}
+  .apilable>tbody>tr>td:first-child{flex:1 1 100%;font-size:15px!important}
+  .apilable>tbody>tr>td:first-child::before,.apilable>tbody>tr>td.celda-botones::before{content:none}
+  .apilable>tbody>tr>td.celda-botones,.apilable>tbody>tr>td.celda-ancha{flex:1 1 100%}
+  .apilable>tbody>tr>td.celda-botones{flex-direction:row;flex-wrap:wrap;gap:8px}
+  .apilable>tbody>tr>td.celda-botones>div{gap:8px!important;flex-wrap:wrap;width:100%}
+  .apilable>tbody>tr>td.celda-vacia{display:none}
+  .apilable .btn:has(.solo-movil){flex:1 1 40%}
+  /* Preinscripciones: la decisión primero */
+  .apilable [data-accion=aprobar]{order:-2}
+  .apilable [data-accion=rechazar]{order:-1}
+  /* Mes a mes del estado de cuenta: son 12 filas, van más juntas */
+  .modal-body .apilable>tbody>tr{padding:10px 0;border-bottom:1px solid var(--border)}
+  .modal-body .table-card .apilable>tbody>tr{padding-left:12px;padding-right:12px}
+
+  /* Asistencias: el nombre queda fijo y los días se deslizan */
+  .asist-table{width:max-content;min-width:100%}
+  .asist-table th:first-child,.asist-table td:first-child{position:sticky;left:0;z-index:1;background:#fff;text-align:left;min-width:110px!important;max-width:120px;padding-left:12px;box-shadow:4px 0 6px -4px rgba(35,45,66,.2)}
+  .asist-table th:first-child{background:#f8f9fa}
+  .asist-cell{width:44px;height:44px;font-size:17px}
+
+  /* El recibo mide 410 px fijos: aquí solo se ve más pequeño, la imagen que se descarga no cambia */
+  #modal-recibo .modal-body{padding:8px}
+  #recibo-canvas-wrap{zoom:.86}
+
+  /* Calendario, recaudos y rifas */
+  .cal-grid,.cal-header-dias{grid-template-columns:repeat(7,minmax(0,1fr))}
+  .cal-dia{min-height:64px;padding:3px}
+  .cal-header-dia{font-size:10px;letter-spacing:0;padding:8px 0}
+  .cal-festivo-tag{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rec-card-header,.rec-card-body,.rifa-header,.rifa-body,.vest-header,.vest-body{padding:12px}
+  .rec-alumna-row{gap:8px}
+  .rec-alumna-row>*{min-width:0!important}
+  .rec-alumna-nombre{overflow-wrap:anywhere}
+  .rec-alumna-bar-wrap{width:44px}
+  .rec-alumna-row .rec-alumna-btn{min-width:44px!important;min-height:40px;flex:none}
+  .num-chip{min-width:44px;height:44px}
+}
+@media (max-width:374px){ #recibo-canvas-wrap{zoom:.72} }
