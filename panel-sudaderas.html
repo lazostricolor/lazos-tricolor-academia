@@ -749,8 +749,10 @@ function pintarCostos(){
   const colorMargen = n => n < 0 ? '#dc2626' : '#16a34a';
 
   // ── Costos ──
+  const fechaTela = t => !t.fecha ? '—'
+    : new Date(t.fecha+'T12:00').toLocaleDateString('es-CO',{day:'2-digit',month:'short'}) + (t.aprox ? ' (aprox.)' : '');
   const filasTela = Sudaderas.COSTOS.TELAS.map(t=>
-    `<tr><td>${t.concepto}</td><td class="sud-money">—</td><td class="sud-money">${$$(t.valor)}</td></tr>`).join('');
+    `<tr><td>${t.concepto}</td><td class="sud-money" style="color:var(--muted);font-size:12px">${fechaTela(t)}</td><td class="sud-money">${$$(t.valor)}</td></tr>`).join('');
 
   const filasMO = c.manoObra.lineas.map(l=>
     `<tr><td>Confección talla <span class="sud-talla">${l.talla}</span></td>

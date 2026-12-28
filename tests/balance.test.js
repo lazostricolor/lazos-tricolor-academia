@@ -63,3 +63,28 @@ test('rumba: todo lo pagado menos el honorario semanal, sin pagos anulados al le
 test('si falta una fuente, el balance lo dice en vez de darse por completo', () => {
   assert.equal(panel({})("textoFaltan(balanceMes('2026-12'))"), 'Sin sumar sudaderas ni rumba: no se pudo leer');
 });
+
+test('avisa de posibles dobles anotaciones sin descontarlas', () => {
+  const b = panel({
+    profesores: [{ id: 1, nombre: 'Prueba Inventada Uno', valorClase: 1 }],
+    otrosIngresos: [{ id: '1', mes: '2026-12', concepto: 'RIFA diciembre', monto: 50000 }, { id: '2', mes: '2026-12', concepto: 'Donación tarifa', monto: 7000 }],
+    gastosV: [{ id: '3', mes: '2026-12', concepto: 'Pago Prueba Inventada', monto: 90000 }, { id: '4', mes: '2026-12', concepto: 'Agua', nota: 'honorários', monto: 1000 },
+      { id: '5', mes: '2026-12', concepto: 'Regalo para Prueba', monto: 2000 }]
+  });
+  const m = b("balanceMes('2026-12')"), dobles = b("avisosDobles('2026-12')");
+  assert.equal(valor(m.ingresos, 'Otros ingresos'), 57000);
+  assert.equal(valor(m.gastos, 'Gastos registrados'), 93000);
+  assert.equal(dobles.length, 2);
+  assert.match(dobles[0], /RIFA diciembre/);
+  assert.doesNotMatch(dobles[0], /tarifa/);
+  assert.match(dobles[1], /Pago Prueba Inventada.*Agua/);
+  assert.doesNotMatch(dobles[1], /Regalo/);
+  assert.deepEqual(b("avisosDobles('2026-11')"), []);
+});
+
+test('las telas entran en noviembre de 2026 y se avisa que la fecha es aproximada', () => {
+  const b = panel({}, { sud: { ingresos: {}, gastos: { '2026-11': 793399 } } });
+  assert.deepEqual(b("Sudaderas.COSTOS.TELAS.map(t=>t.fecha)"), ['2026-11-01', '2026-11-01']);
+  assert.match(b("balanceMes('2026-11')").avisos.join(), /793\.399 de telas.*aproximada/);
+  assert.doesNotMatch(b("balanceMes('2026-12')").avisos.join(), /aproximada/);
+});

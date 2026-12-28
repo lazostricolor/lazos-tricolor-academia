@@ -119,11 +119,22 @@ function contarBolsaRifa(){
   el.textContent = p.nums.length + ' números' + (p.repetidos.length ? ' · '+p.repetidos.length+' repetido(s) se ignorarán' : '');
 }
 
+// Pasada la fecha del sorteo, la rifa queda cerrada: se consulta, no se vende.
+// El día del sorteo todavía está activa. No se guarda nada: sale de la fecha.
+function rifaCerrada(rifa){ return !!rifa.sorteo && rifa.sorteo < dateStr(getHoyReal()); }
+const _rifasAbiertas = new Set();   // cerradas que se están viendo desplegadas
+
 // _numsPagados() y claveNum() viven en merge.js: la fusión también las usa
 function togglePagoNumero(rifaId, key, num){
   var rifa=(DB.rifas||[]).find(function(r){return r.id===String(rifaId);});
   if(!rifa||!rifa.nums||!rifa.nums[key]) return;
   var asig=rifa.nums[key];
+  if(rifaCerrada(rifa)){
+    var yaPago=_numsPagados(asig)[String(num)]!==undefined;
+    if(!confirm('La rifa "'+rifa.nombre+'" ya está cerrada. '+(yaPago
+      ?'¿Quitar el pago del Nº '+num+'?'
+      :'¿Anotar hoy el pago del Nº '+num+'? Sumará en el balance de este mes.'))) return;
+  }
   if(!asig.pagados) asig.pagados=_numsPagados(asig);
   delete asig.pagado; delete asig.fechaPago; // limpiar legacy
   var k=String(num);
@@ -673,13 +684,22 @@ function renderRifas(){
   var html = '';
 
   var lista = [].concat(DB.rifas).sort(function(a,b){
-    var aV=a.sorteo<hoy, bV=b.sorteo<hoy;
+    var aV=rifaCerrada(a), bV=rifaCerrada(b);
     if(aV!==bV) return aV?1:-1;
-    return a.sorteo.localeCompare(b.sorteo);
+    var orden=(a.sorteo||'').localeCompare(b.sorteo||'');
+    return aV?-orden:orden;   // de las cerradas, primero la más reciente
   });
 
+  var numCerradas = lista.filter(rifaCerrada).length, hayTitulo = false;
+  if(numCerradas===lista.length) html += '<div style="text-align:center;color:var(--text2);padding:24px;font-size:13px">No hay rifas activas</div>';
+
   lista.forEach(function(rifa){
-    var realizada = rifa.sorteo <= hoy;
+    var cerrada = rifaCerrada(rifa);
+    var tieneGanador = rifa.ganador!==null&&rifa.ganador!==undefined&&rifa.ganador!=='';
+    if(cerrada&&!hayTitulo){
+      hayTitulo = true;
+      html += '<div style="font-size:12px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin:24px 0 10px">🔒 Rifas cerradas ('+numCerradas+')</div>';
+    }
     var nums = rifa.nums||{};
     var totalNums = rifa.totalNums||0;
     // Urgencia: faltan 5 días o menos para el sorteo (y no se ha realizado)
@@ -722,7 +742,7 @@ function renderRifas(){
 
     // Quién tiene el número ganador
     var alumnaGanadora = null, ganadorPagado = false, ganadorNombre = '';
-    if(rifa.ganador!==null&&rifa.ganador!==undefined&&rifa.ganador!==''){
+    if(tieneGanador){
       Object.entries(nums).forEach(function(entry){
         var hitG = (entry[1].numeros||[]).find(function(x){ return _mismoNum(x,rifa.ganador); });
         if(hitG!==undefined){
@@ -752,7 +772,7 @@ function renderRifas(){
       var duenoInfo = nums[info.alumnaId]||{};
       var a = alumnaPorId(info.alumnaId);
       var nombreDueno = a?a.nombre.split(' ')[0]:(duenoInfo.nombreExt||'?');
-      var tooltip = nombreDueno+' · Nº'+n+(info.pagado?' ✅ pagado':' ⏳ pendiente — clic para marcar pagado')+(esGanador?' 🏆':'');
+      var tooltip = nombreDueno+' · Nº'+n+(info.pagado?' ✅ pagado':cerrada?' sin pagar':' ⏳ pendiente — clic para marcar pagado')+(esGanador?' 🏆':'');
       return '<span class="num-chip '+cls+' rifa-chip-toggle" data-rid="'+rifa.id+'" data-aid="'+info.alumnaId+'" data-num="'+n+'" title="'+esc(tooltip)+'">'
         +_fmtR(rifa,n)
         +(esGanador?'<span style="position:absolute;top:-4px;right:-4px;font-size:8px">🏆</span>':'')
@@ -774,6 +794,7 @@ function renderRifas(){
       var esRetirada = !_idsActivas[ak];
       var asig = nums[ak]||{numeros:[]};
       var tieneNums = asig.numeros&&asig.numeros.length>0;
+      if(cerrada&&!tieneNums) return;   // ya no se le puede vender
       var pmF = _numsPagados(asig);
       var pagCount = tieneNums ? asig.numeros.filter(function(n){return pmF[String(n)]!==undefined;}).length : 0;
       var totNums = tieneNums ? asig.numeros.length : 0;
@@ -786,7 +807,7 @@ function renderRifas(){
                 var esG=_mismoNum(rifa.ganador, n);
                 var pagN=pmF[String(n)]!==undefined;
                 var clsF=esG?'ganador':(pagN?'pagado':(urgente?'urgente':'pendiente'));
-                var tt='Nº'+n+(pagN?' ✅ pagado':' ⏳ pendiente — clic para pagar')+(esG?' ¡GANADOR!':'');
+                var tt='Nº'+n+(pagN?' ✅ pagado':cerrada?' sin pagar':' ⏳ pendiente — clic para pagar')+(esG?' ¡GANADOR!':'');
                 return '<span class="num-chip '+clsF+' rifa-chip-toggle" data-rid="'+rifa.id+'" data-aid="'+ak+'" data-num="'+n+'" style="min-width:34px;width:auto;padding:0 4px;height:34px;font-size:11px" title="'+tt+'">'+_fmtR(rifa,n)+(esG?'🏆':'')+'</span>';
               }).join('')
             : '<span style="font-size:12px;color:var(--text2)">Sin números</span>')
@@ -815,7 +836,7 @@ function renderRifas(){
                 var esG=_mismoNum(rifa.ganador, n);
                 var pagN=pmE[String(n)]!==undefined;
                 var clsF=esG?'ganador':(pagN?'pagado':(urgente?'urgente':'pendiente'));
-                var tt='Nº'+n+(pagN?' ✅ pagado':' ⏳ pendiente — clic para pagar')+(esG?' ¡GANADOR!':'');
+                var tt='Nº'+n+(pagN?' ✅ pagado':cerrada?' sin pagar':' ⏳ pendiente — clic para pagar')+(esG?' ¡GANADOR!':'');
                 return '<span class="num-chip '+clsF+' rifa-chip-toggle" data-rid="'+rifa.id+'" data-aid="'+entry[0]+'" data-num="'+n+'" style="min-width:34px;width:auto;padding:0 4px;height:34px;font-size:11px" title="'+tt+'">'+_fmtR(rifa,n)+(esG?'🏆':'')+'</span>';
               }).join('')
             : '<span style="font-size:12px;color:var(--text2)">Sin números</span>')
@@ -826,17 +847,17 @@ function renderRifas(){
         +'</div>';
     });
 
-    html += '<div class="rifa-card">'
+    html += '<div class="rifa-card'+(cerrada?' cerrada':'')+'">'
       // Header
       +'<div class="rifa-header">'
         +'<div>'
           +'<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">'
             +'<span style="font-size:20px">🎟️</span>'
             +'<span style="font-size:16px;font-weight:800">'+esc(rifa.nombre)+'</span>'
-            +(realizada&&rifa.ganador!==null
-              ?'<span class="rifa-badge-ganador">🏆 Realizada</span>'
-              :realizada
-              ?'<span class="rec-badge vencido">📅 Sorteada</span>'
+            +(cerrada
+              ?'<span class="rec-badge cerrado">🔒 Cerrada</span>'
+              :rifa.sorteo===hoy
+              ?(tieneGanador?'<span class="rifa-badge-ganador">🏆 Realizada</span>':'<span class="rec-badge activo">📅 Se sortea hoy</span>')
               :'<span class="rec-badge activo">✅ Activa</span>')
           +'</div>'
           +'<div style="font-size:12px;color:var(--text2);display:flex;flex-wrap:wrap;gap:10px">'
@@ -850,13 +871,17 @@ function renderRifas(){
         +'</div>'
         +'<div style="display:flex;gap:6px;flex-wrap:wrap">'
           +'<button class="btn btn-ghost btn-sm rifa-btn-editar" data-rid="'+rifa.id+'">✏️ Editar</button>'
-          +'<button class="btn '+(rifa.ganador!==null?'btn-ghost':'btn-primary')+' btn-sm rifa-btn-ganador" data-rid="'+rifa.id+'">'
-            +(rifa.ganador!==null?'🏆 Nº '+rifa.ganador+' ganó':'🏆 Registrar ganador')
+          +'<button class="btn '+(tieneGanador||cerrada?'btn-ghost':'btn-primary')+' btn-sm rifa-btn-ganador" data-rid="'+rifa.id+'">'
+            +(tieneGanador?'🏆 Nº '+rifa.ganador+' ganó':'🏆 Registrar ganador')
           +'</button>'
           +'<button class="btn btn-danger btn-sm btn-icon rifa-btn-eliminar" data-rid="'+rifa.id+'">🗑️</button>'
         +'</div>'
       +'</div>'
-      // Body
+      // Body: en las cerradas queda plegado, con todo el historial adentro
+      +(cerrada?'<details'+(_rifasAbiertas.has(String(rifa.id))?' open':'')+'><summary class="rifa-ver" data-rid="'+rifa.id+'">'
+        +'Recaudado <strong>$'+totalRecaudado.toLocaleString('es-CO')+'</strong> · '+numsPagados.length+' de '+numsAsignados.length+' números pagados'
+        +(tieneGanador?' · Ganó el Nº '+esc(String(rifa.ganador))+(ganadorNombre?' ('+esc(ganadorNombre)+')':''):' · Sin ganador registrado')
+        +' · <span style="color:var(--primary);font-weight:600">Ver detalle</span></summary>':'')
       +'<div class="rifa-body">'
         // Stats
         +'<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px">'
@@ -925,7 +950,7 @@ function renderRifas(){
           // Grilla de números
           +'<div>'
             +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px">'
-              +'<span style="font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px">🎟️ Números — clic para pagar</span>'
+              +'<span style="font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px">🎟️ Números'+(cerrada?'':' — clic para pagar')+'</span>'
               +'<span style="display:flex;gap:8px;font-size:10px;color:var(--text2)">'
                 +'<span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:#1aa053"></span> pagado</span>'
                 +'<span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:'+(urgente?'#c03221':'#f4a916')+'"></span> pendiente</span>'
@@ -934,7 +959,7 @@ function renderRifas(){
             +(chipsHTML?'<div style="display:flex;flex-wrap:wrap;gap:6px;background:var(--card2);border-radius:10px;padding:12px">'+chipsHTML+'</div>'
               :'<div style="background:var(--card2);border-radius:10px;padding:20px;text-align:center;color:var(--text2);font-size:13px">Sin números asignados aún</div>')
             // Números NO ASIGNADOS — los que nadie tiene (siempre visible para poder verificar)
-            +(!universo
+            +(cerrada?'':!universo
               ?'<div style="margin-top:12px;background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:12px;font-size:12px;color:var(--text2)">🎲 Rifa aleatoria sin lista de números. Para ver los libres, pégalos en <strong>✏️ Editar</strong>.</div>'
               :'<div style="margin-top:12px;background:'+(listaLibres.length?'rgba(244,169,22,.06);border:1px solid rgba(244,169,22,.25)':'rgba(26,160,83,.08);border:1px solid rgba(26,160,83,.25)')+';border-radius:10px;padding:12px">'
               +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;flex-wrap:wrap">'
@@ -955,22 +980,22 @@ function renderRifas(){
             // Números FUERA DE JUEGO — asignados pero SIN PAGAR (no participan en el sorteo)
             +(numsPendientes.length?'<div style="margin-top:12px;background:rgba(192,50,33,.07);border:1px solid rgba(192,50,33,.3);border-radius:10px;padding:12px">'
               +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;flex-wrap:wrap">'
-                +'<span style="font-size:11px;font-weight:700;color:#c03221;text-transform:uppercase;letter-spacing:.5px">⛔ '+numsPendientes.length+' números FUERA DE JUEGO (sin pagar)</span>'
-                +'<button class="btn btn-ghost btn-sm rifa-btn-copiar-nopagados" data-rid="'+rifa.id+'">📋 Copiar aviso</button>'
+                +'<span style="font-size:11px;font-weight:700;color:#c03221;text-transform:uppercase;letter-spacing:.5px">⛔ '+numsPendientes.length+' números '+(cerrada?'quedaron sin pagar':'FUERA DE JUEGO (sin pagar)')+'</span>'
+                +(cerrada?'':'<button class="btn btn-ghost btn-sm rifa-btn-copiar-nopagados" data-rid="'+rifa.id+'">📋 Copiar aviso</button>')
               +'</div>'
               +'<div style="font-size:12px;color:var(--text);line-height:1.9;word-break:break-word">'+numsPendientes.map(function(n){return _fmtR(rifa,n);}).sort(_ordenNum).join(', ')+'</div>'
-              +'<div style="font-size:11px;color:#c03221;margin-top:6px">Estos números NO participan en el sorteo hasta que se paguen.</div>'
+              +'<div style="font-size:11px;color:#c03221;margin-top:6px">'+(cerrada?'No participaron en el sorteo.':'Estos números NO participan en el sorteo hasta que se paguen.')+'</div>'
             +'</div>':(numsPagados.length?'<div style="margin-top:12px;background:rgba(26,160,83,.08);border-radius:10px;padding:10px;text-align:center;font-size:12px;color:var(--success);font-weight:600">✅ Todos los números asignados están pagados</div>':''))
           +'</div>'
           // Tabla de alumnas
           +'<div>'
-            +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">'+'<div style="font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px">👥 Asignación por alumna</div>'+'<button class="btn btn-ghost btn-sm rifa-btn-ext" data-rid="'+rifa.id+'">➕ Externo</button>'+'</div>'
+            +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">'+'<div style="font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px">👥 Asignación por alumna</div>'+(cerrada?'':'<button class="btn btn-ghost btn-sm rifa-btn-ext" data-rid="'+rifa.id+'">➕ Externo</button>')+'</div>'
             +'<div style="border:1px solid var(--border);border-radius:10px;overflow:hidden">'
               +'<div style="padding:4px 12px">'+filasAlumnas+'</div>'
             +'</div>'
           +'</div>'
         +'</div>'
-      +'</div>'
+      +'</div>'+(cerrada?'</details>':'')
     +'</div>';
   });
 
@@ -978,6 +1003,11 @@ function renderRifas(){
 
   // Delegación de eventos — onclick property evita handlers duplicados en cada render
   document.getElementById('rifas-lista').onclick = function(e){
+    var ver = e.target.closest('.rifa-ver');
+    if(ver){   // recordar cuáles están desplegadas: la pantalla se repinta al sincronizar
+      if(ver.parentNode.open) _rifasAbiertas.delete(ver.dataset.rid); else _rifasAbiertas.add(ver.dataset.rid);
+      return;
+    }
     var chipTog = e.target.closest('.rifa-chip-toggle');
     if(chipTog){ togglePagoNumero(chipTog.dataset.rid, chipTog.dataset.aid, chipTog.dataset.num); return; }
     var btnNums    = e.target.closest('.rifa-btn-nums');

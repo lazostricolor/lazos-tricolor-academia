@@ -128,9 +128,43 @@ function refrescarAlCargarBalance(seccion){
   if(espera) espera.then(()=>{ if(activeSection===seccion) renderSection(seccion); });
 }
 
+// ── Posibles dobles anotaciones ──
+// Un ingreso o gasto anotado a mano cuyo texto habla de algo que el balance ya suma
+// por su cuenta. Solo avisa: no descuenta nada, porque puede no estar en los dos lados.
+const _DOBLES_INGRESOS = [
+  ['Rifas',     /\brifas?\b/],
+  ['Recaudos',  /\brecaudos?\b/],
+  ['Sudaderas', /\bsudaderas?\b/],
+  ['Rumba',     /\b(rumba|bailoterapia)\b/]
+];
+const _DOBLES_GASTOS = [
+  ['Costos de sudaderas', /\b(sudaderas?|costurera)\b/],
+  ['Honorarios',          /\b(honorarios?|profes?|profesor(a|es|as)?)\b/]
+];
+const _sinTildes = t => String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function avisosDobles(mk){
+  // Nombre y apellido: solo el nombre se confundiría con el de una alumna
+  const profes = (DB.profesores||[]).concat(DB.profesoresRetirados||[])
+    .map(p=>_sinTildes(p.nombre).trim().split(/\s+/).slice(0,2).join(' ')).filter(n=>n.includes(' '));
+  const revisar = (lista, reglas, donde)=>{
+    const grupos = {};
+    lista.forEach(x=>{
+      if(!Number(x.monto)) return;
+      const t = _sinTildes([x.concepto, x.cat, x.nota].join(' '));
+      const regla = reglas.find(r=>r[1].test(t));
+      const fuente = regla ? regla[0] : donde==='Gastos' && profes.some(n=>t.includes(n)) ? 'Honorarios' : '';
+      if(fuente) (grupos[fuente]=grupos[fuente]||[]).push(`"${x.concepto}" (${formatCOP(Number(x.monto))})`);
+    });
+    return Object.keys(grupos).map(f=>
+      `Revisa en ${donde}: ${grupos[f].join(', ')}. El balance ya suma ${f} aparte; si también está anotado allá, se cuenta dos veces.`);
+  };
+  return revisar((DB.otrosIngresos||[]).filter(g=>g.mes===mk), _DOBLES_INGRESOS, 'Otros ingresos')
+    .concat(revisar(gastosDelMes(mk), _DOBLES_GASTOS, 'Gastos'));
+}
+
 // ── El balance ──
 // ingresos/gastos: [{ nombre, valor }] · faltan: fuentes que no se pudieron sumar
-// avisos: dinero registrado que no entra en la cuenta, y por qué
+// avisos: posibles dobles anotaciones, fechas aproximadas y dinero que no entra en la cuenta
 function balanceMes(mk){
   const suma = l => l.reduce((s,x)=>s+x.valor, 0);
   const rifas = rifasMes(mk), rec = recaudosMes(mk), sud = BALANCE.sud;
@@ -150,12 +184,14 @@ function balanceMes(mk){
     { nombre:'Costos de sudaderas',     valor:sud ? sud.gastos[mk]||0 : 0 },
     { nombre:'Honorarios de rumba',     valor:rumba ? rumba.honorarios : 0 }
   ];
-  const avisos = [];
+  const avisos = avisosDobles(mk);
   if(rec.boletas)    avisos.push(`${formatCOP(rec.boletas)} de boletería no suman: son de los organizadores del evento.`);
   if(rifas.sinFecha) avisos.push(`${formatCOP(rifas.sinFecha)} de rifas no suman en ningún mes: los números pagados no tienen fecha.`);
   if(rec.sinFecha)   avisos.push(`${formatCOP(rec.sinFecha)} de recaudos no suman en ningún mes: los aportes no tienen fecha.`);
   if(sud && sud.ingresos['']) avisos.push(`${formatCOP(sud.ingresos[''])} pagados por sudaderas no suman en ningún mes: no tienen fecha.`);
   if(sud && sud.gastos[''])   avisos.push(`${formatCOP(sud.gastos[''])} de costos de sudaderas (telas) no suman en ningún mes: falta la fecha de compra.`);
+  const aprox = Sudaderas.COSTOS.TELAS.filter(t=>t.aprox && (t.fecha||'').substring(0,7)===mk).reduce((s,t)=>s+Number(t.valor), 0);
+  if(sud && aprox)   avisos.push(`${formatCOP(aprox)} de telas de sudaderas están en este mes con fecha aproximada.`);
   const faltan = [].concat(sud?[]:['sudaderas'], rumba?[]:['rumba']);
   const totalIngresos = suma(ingresos), totalGastos = suma(gastos);
   return { ingresos, gastos, avisos, faltan, mensualidades, totalIngresos, totalGastos,
