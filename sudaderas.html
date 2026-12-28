@@ -112,11 +112,6 @@ const firebaseConfig = {
   measurementId: "G-17YZN5KNLZ"
 };
 
-/* Para ENSAYAR ya, sin cuenta de Cloudinary, dejamos la foto dentro de
-   Firebase (base64). Cuando quieras pasar a Cloudinary, pon true y
-   configura CLOUDINARY_CLOUD / CLOUDINARY_PRESET en sudaderas.js */
-const USAR_CLOUDINARY = false;
-
 firebase.initializeApp(firebaseConfig);
 
 const app = document.getElementById('app');
@@ -342,9 +337,7 @@ function conectarPago(saldoMax){
     try{
       let soporte = null;
       if(archivo){
-        soporte = USAR_CLOUDINARY
-          ? await Sudaderas.subirSoporteCloudinary(archivo)
-          : await Sudaderas.soporteComoBase64(archivo);
+        soporte = await Sudaderas.soporteComoBase64(archivo);
       }
       await Sudaderas.agregarAbono(id, montoSel, soporte);   // la nube confirma
       const huboFoto = !!archivo;

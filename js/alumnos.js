@@ -12,7 +12,7 @@ function renderAlumnos(){
   // Autocuración: si una alumna quedó a la vez en activas y en el archivo
   // (o repetida dentro del archivo), se corrige antes de pintar la tabla.
   if(typeof coherenciaAlumnas==='function' && coherenciaAlumnas(DB)){
-    tsSeccion('alumnos'); tsSeccion('alumnosRetirados'); saveBackground();
+    tsSeccion('alumnos'); tsSeccion('alumnosRetirados'); saveAll();
   }
   document.getElementById('alumnos-mes-label').textContent=mesLabel(mk);
   // Alumnas ACTIVAS del mes (nunca las del archivo) y, aparte, las que se

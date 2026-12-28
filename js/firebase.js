@@ -111,17 +111,18 @@ function _marcarSiIgualANube(parsed){
 // _restaurarFotos y todo lo de fotos vive en js/fotos.js
 
 // Lee la nube y la fusiona en DB (sin subir nada). Se usa cuando un guardado
-// choca con una escritura de otro equipo. Devuelve 'no-existe' | 'vacio' | 'fusionado'.
-async function _fbLeerYFusionar(){
+// choca con una escritura de otro equipo y en el sondeo. Devuelve la versión leída,
+// o null si la nube no tiene datos.
+async function _fbLeerYFusionar(aviso){
   const ctrl = new AbortController(), tmout = setTimeout(()=>ctrl.abort(), 30000);
   const r = await fetch(`${FB_URL}?key=${FB_KEY}`, { headers: await fbHeaders(), signal: ctrl.signal });
-  if(r.status === 404){ _fbUpdateTime = null; return 'no-existe'; }
+  if(r.status === 404){ _fbUpdateTime = null; return null; }
   if(!r.ok) throw new Error('lectura HTTP '+r.status);
   const j = await r.json();
   clearTimeout(tmout);
   _fbUpdateTime = j.updateTime || null;
   const raw = j.fields?.data?.stringValue;
-  if(!raw) return 'vacio';
+  if(!raw) return null;
   const parsed = JSON.parse(raw);
   const antes = _firmaDatos(DB);
   DB = mergeDB(DB, parsed);
@@ -133,9 +134,29 @@ async function _fbLeerYFusionar(){
   if(_firmaDatos(DB) !== antes){
     console.log('🔀 Se fusionaron cambios de otro dispositivo antes de guardar');
     try{ renderSection(activeSection); }catch(e){}
-    toast('🔀 Se combinaron cambios de otro dispositivo','info');
+    toast(aviso || '🔀 Se combinaron cambios de otro dispositivo','info');
   }
-  return 'fusionado';
+  return parsed._version || 0;
+}
+
+// ── Otras colecciones (rumba, encuestas…) ──
+// Lee una colección completa por páginas: [{ id, ...campos }]. Lanza error con
+// `status` si Firestore no responde bien. `mascara`: pedir solo ese campo.
+async function leerColeccion(nombre, mascara){
+  const docs = [];
+  let token = '';
+  for(let vuelta = 0; vuelta < 20; vuelta++){
+    const url = `${FB_BASE}/${nombre}?key=${FB_KEY}&pageSize=300`
+      + (mascara ? '&mask.fieldPaths=' + encodeURIComponent(mascara) : '')
+      + (token ? '&pageToken=' + encodeURIComponent(token) : '');
+    const r = await fetch(url, { headers: await fbHeaders() });
+    if(!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { status: r.status });
+    const j = await r.json();
+    (j.documents || []).forEach(d => docs.push(Object.assign(fsDoc(d.fields), { id: d.name.split('/').pop(), _updateTime: d.updateTime })));
+    token = j.nextPageToken || '';
+    if(!token) break;
+  }
+  return docs;
 }
 
 // ── Peso del documento ──
@@ -271,6 +292,9 @@ function encolarGuardado(){
 function desencolarGuardado(){ localStorage.removeItem(COLA_KEY); }
 function hayGuardadoPendiente(){ return !!localStorage.getItem(COLA_KEY); }
 
+// ÚNICA forma de guardar: tsSeccion('x') y luego saveAll(), o guardarConAviso().
+// Antes había 13 guardados aparte que no cambiaban la versión: otro equipo abierto
+// creía estar al día, no traía el cambio y podía borrarlo con su siguiente guardado.
 async function saveAll(){
   _localVersion = Date.now();
   snapLocal();                                         // 1. local al instante
@@ -293,15 +317,12 @@ async function saveAll(){
   return ok;
 }
 
-// Guardar sin bloquear UI — para acciones rápidas como toggles
-function saveBackground(){
-  _localVersion = Date.now();
-  snapLocal();
-  encolarGuardado();
-  _fbSave(DB).then(ok=>{
-    if(ok){ desencolarGuardado(); _ultimoGuardado=Date.now(); actualizarIndicadorGuardado(true); }
-    else { actualizarIndicadorGuardado(false); programarReintento(); }
-  });
+// Guarda y avisa. "Guardado" se dice solo cuando la nube lo confirma.
+async function guardarConAviso(msgOk, msgEspera){
+  toast(msgEspera || '⏳ Guardando...');
+  const ok = await saveAll();
+  toast(ok ? msgOk : '⚠️ Guardado local — reintentando...', ok ? 'ok' : 'info');
+  return ok;
 }
 
 // ── Un solo guardado a la vez ──
@@ -420,14 +441,8 @@ async function _fbSaveInterno(){
 
 function programarReintento(){
   clearTimeout(_reintentosTimer);
-  _reintentosTimer = setTimeout(async ()=>{
-    if(hayGuardadoPendiente() && !_guardandoAhora){
-      console.log('🔄 Reintentando guardado pendiente...');
-      const ok = await _fbSave(DB);
-      if(ok){ desencolarGuardado(); actualizarIndicadorGuardado(true); toast('✅ Datos sincronizados con Firebase','ok'); }
-      else { programarReintento(); }
-    }
-  }, 15000); // 15s — sincronización más rápida entre dispositivos
+  // 15 s; si falla, reintentarPendienteAhora() se vuelve a programar
+  _reintentosTimer = setTimeout(()=>reintentarPendienteAhora('temporizador'), 15000);
 }
 
 // Fuerza un reintento INMEDIATO del guardado pendiente (sin esperar los 15s).
@@ -444,20 +459,16 @@ async function reintentarPendienteAhora(motivo){
 // Sin esto, un guardado hecho sin señal quedaba esperando el temporizador (que muere
 // si se cierra la página) y no se subía hasta el siguiente cambio manual.
 if(typeof window !== 'undefined'){
-  window.addEventListener('online', function(){ reintentarPendienteAhora('volvió internet'); });
+  window.addEventListener('online', function(){
+    if(!hayGuardadoPendiente()){ setSyncStatus('ok'); return; }
+    setTimeout(()=>reintentarPendienteAhora('volvió internet'), 1000);   // que la conexión se estabilice
+  });
+  window.addEventListener('offline', function(){
+    setSyncStatus('error');
+    toast('📵 Sin conexión — cambios guardados localmente','info');
+  });
   document.addEventListener('visibilitychange', function(){
     if(document.visibilityState==='visible') reintentarPendienteAhora('app visible');
-  });
-
-  // ── Reintento AL ARRANCAR ──────────────────────────────────────────────
-  // 'visibilitychange' no se dispara al abrir la página con la pestaña ya
-  // visible, y el temporizador de programarReintento() muere al cerrar el
-  // navegador. Sin esto, un guardado que quedó pendiente ayer no se subía
-  // hasta que el usuario volviera a guardar algo a mano.
-  window.addEventListener('load', function(){
-    setTimeout(function(){
-      if(typeof DB!=='undefined' && DB && DB.alumnos) reintentarPendienteAhora('arranque');
-    }, 6000);
   });
 
   // ── Aviso al cerrar si quedó algo sin subir ────────────────────────────
@@ -517,23 +528,14 @@ function cargarBackup(){
       pagos:{},asistencias:{},clases:{},gastos:[],extraDias:{},presentaciones:[],nextId:1};
   saveAll();
 }
-function autosave(){
-  clearTimeout(syncTimeout);
-  syncTimeout=setTimeout(saveAll,2*60*1000);
-}
-
 // ===================== CARGA LOCAL =====================
 function repararFechasIngreso(){
-  const backupMap={};
-  BACKUP_ALUMNOS.forEach(a=>{ backupMap[a.id]=a; });
   const ahora=new Date();
   const hoyStr=ahora.getFullYear()+'-'+String(ahora.getMonth()+1).padStart(2,'0')+'-'+String(ahora.getDate()).padStart(2,'0');
   (DB.alumnos||[]).forEach(a=>{
     const fi=a.fechaIngreso;
     const invalido=!fi||fi===''||fi==='undefined'||fi==='null';
-    if(invalido){
-      a.fechaIngreso=backupMap[a.id]?backupMap[a.id].fechaIngreso:hoyStr;
-    }
+    if(invalido) a.fechaIngreso=hoyStr;
     if(a.fechaIngreso) a.fechaIngreso=String(a.fechaIngreso).trim().substring(0,10);
   });
 }

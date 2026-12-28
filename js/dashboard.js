@@ -199,16 +199,6 @@ function renderDashboard(){
   // Bloque de Rumba (solo lectura, colecciones rumba_*)
   if(typeof renderRumbaDash==='function') renderRumbaDash(mk);
 }
-function buildDonut(id,pct,color){
-  const canvas=document.getElementById(id);
-  if(!canvas)return;
-  if(canvas._chart)canvas._chart.destroy();
-  canvas._chart=new Chart(canvas,{
-    type:'doughnut',
-    data:{datasets:[{data:[pct,100-pct],backgroundColor:[color,'rgba(255,255,255,0.05)'],borderWidth:0}]},
-    options:{cutout:'75%',plugins:{legend:{display:false},tooltip:{enabled:false}},animation:{duration:600}}
-  });
-}
 function renderDashCharts(mk,activas){
   const hoyMk = getMesHoy();
   const tc='#8a92a6', gc='rgba(0,0,0,.06)';

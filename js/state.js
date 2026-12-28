@@ -6,6 +6,7 @@
 
 // ===================== CONFIG =====================
 const FB_URL = 'https://firestore.googleapis.com/v1/projects/lazos-tricolor-academia/databases/(default)/documents/academias/lazos-tricolor/datos/principal';
+const FB_BASE = FB_URL.replace(/\/documents\/.*$/, '/documents');   // raíz para las demás colecciones
 const FB_KEY = 'AIzaSyCIj32zyCreKyCGJSMo6T5yTDhMeqctpG4';
 const ADMIN_EMAIL = 'academialazostricolor@gmail.com';
 // Config pública de Firebase (la misma de panel-sudaderas.html). Solo se usa para el login;
@@ -26,7 +27,6 @@ const FB_CONFIG = {
 const TARIFAS = [
   { desde:'2024-04', base:70000, familiar:50000, medio:35000, medioFamiliar:25000 },
 ];
-const PRECIO_BASE = 70000, PRECIO_FAMI = 50000, PRECIO_MEDIO = 35000; // solo referencia: se usa TARIFAS
 const HONOR_POR_CLASE = 50000;
 // ── Categorías: TODO el panel sale de esta lista ──
 // id: lo que se guarda en cada alumna (no cambiarlo: rompería el historial)
@@ -54,10 +54,7 @@ let mesSec={dash:'',alumnos:'',pagos:'',asist:'',fin:'',gastos:'',ingresos:''};
 let semanaOfs=0;
 let editAlumnaId=null, editProfId=null, editPresId=null;
 let dashPagPag=0, vistaAlumnosAgrupada=false;
-let syncTimeout=null, fechaActual=new Date(), _clockBase=Date.now();
+let fechaActual=new Date(), _clockBase=Date.now();
 let fotoTemp=null;
 let activeSection='dashboard';
 
-// Sin backup — datos se cargan exclusivamente desde Firebase y localStorage
-const BACKUP_ALUMNOS = [];
-const BACKUP_PROFESORES = [];

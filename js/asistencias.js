@@ -160,16 +160,8 @@ function toggleAsistencia(alumnaId,fecha){
   // '' en vez de borrar la celda: así, al fusionar con otro equipo, "desmarcado"
   // se distingue de "nunca marcado" y no revive la marca vieja
   else DB.asistencias[alumnaId][fecha]='';
-  // Guardar versión sin re-renderizar ni disparar polling
-  _localVersion = Date.now();
   tsSeccion('asistencias');
-  DB._ts_asistencias = Date.now(); // forzar timestamp explícito en Firebase
-  snapLocal();
-  encolarGuardado();
-  _fbSave(DB).then(ok=>{
-    if(ok){ desencolarGuardado(); _ultimoGuardado=Date.now(); }
-    else programarReintento();
-  });
+  saveAll();
   // Re-renderizar solo los botones de asistencia, no toda la sección
   actualizarBotonesAsistencia(alumnaId, fecha);
 }
@@ -246,7 +238,6 @@ function guardarDiaExtra(){
     DB.diasCancelados[mk] = DB.diasCancelados[mk].filter(e=>(e.fecha||e)!==fecha);
     DB.diasCancelados[mk].push({fecha, cats});
     tsSeccion('diasCancelados');
-    DB._ts_diasCancelados = Date.now();
   } else {
     if(!DB.extraDias) DB.extraDias={};
     // Migrar si es array legacy de strings
@@ -257,38 +248,10 @@ function guardarDiaExtra(){
     DB.extraDias[mk] = DB.extraDias[mk].filter(e=>(e.fecha||e)!==fecha);
     DB.extraDias[mk].push({fecha, cats});
     tsSeccion('extraDias');
-    DB._ts_extraDias = Date.now();
   }
-  snapLocal();
   cerrarModal('modal-dia-extra');
   renderAsistencias();
-  toast('⏳ Guardando...');
-  _fbSave(DB).then(function(ok){
-    if(ok){ desencolarGuardado(); _ultimoGuardado=Date.now(); toast((cancelar?'✅ Día cancelado — ':'✅ Día de clase guardado — ')+cats.join(', ')); }
-    else { encolarGuardado(); programarReintento(); toast('⚠️ Guardado local — reintentando...','info'); }
-  });
-}
-
-// Quitar un día especial (extra o cancelado) por fecha
-function quitarDiaEspecial(mk, fecha, tipo){
-  if(tipo==='cancelar'){
-    if(DB.diasCancelados&&DB.diasCancelados[mk]){
-      DB.diasCancelados[mk]=DB.diasCancelados[mk].filter(e=>(e.fecha||e)!==fecha);
-      tsSeccion('diasCancelados'); DB._ts_diasCancelados=Date.now();
-    }
-  } else {
-    if(DB.extraDias&&DB.extraDias[mk]){
-      DB.extraDias[mk]=DB.extraDias[mk].filter(e=>(e.fecha||e)!==fecha);
-      tsSeccion('extraDias'); DB._ts_extraDias=Date.now();
-    }
-  }
-  snapLocal();
-  renderAsistencias();
-  toast('⏳ Guardando...');
-  _fbSave(DB).then(function(ok){
-    if(ok){ desencolarGuardado(); _ultimoGuardado=Date.now(); toast('✅ Actualizado'); }
-    else { encolarGuardado(); programarReintento(); toast('⚠️ Guardado local — reintentando...','info'); }
-  });
+  guardarConAviso((cancelar?'✅ Día cancelado — ':'✅ Día de clase guardado — ')+cats.join(', '));
 }
 
 // ===================== RANKING ASISTENCIAS =====================

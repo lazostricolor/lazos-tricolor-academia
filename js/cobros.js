@@ -13,20 +13,10 @@
    La fusión entre equipos está en merge.js (_fusionarAvisos).
 ═══════════════════════════════════════════════════════════ */
 
-// Lo que falta por pagar de un mes, descontando los abonos del estado de cuenta
-function _saldoCobro(a, mk){
-  const est = ecCalcularEstado(a.id, mk.substring(0,4));
-  const m = est && est.meses.find(x => x.mk === mk);
-  if (m) return { saldo: m.saldo, abonado: m.abonado };
-  // Mes futuro: el estado de cuenta aún no lo causa
-  const p = getPago(a.id, mk), base = calcMensualidad(a, mk);
-  return { saldo: p.pagado ? 0 : (p.beca ? Math.floor(base/2) : base), abonado: 0 };
-}
-
 function cobrosDelMes(mk){
   const avisos = (DB.avisosCobro || {})[mk] || {};
   return getAlumnasMes(mk)
-    .map(a => ({ a, ..._saldoCobro(a, mk), num: _waNumero(a.telefono), avisada: Math.max(0, avisos[a.id] || 0) }))
+    .map(a => ({ a, ...estadoMes(a, mk), num: _waNumero(a.telefono), avisada: Math.max(0, avisos[a.id] || 0) }))
     .filter(c => c.saldo > 0)
     .sort((x, y) => (x.a.nombre || '').localeCompare(y.a.nombre || ''));
 }

@@ -19,6 +19,12 @@ for (const f of archivos) {
     console.error('❌ Sintaxis en js/' + f + ': ' + e.message);
     errores++;
   }
+  // 3. Todo guardado pasa por saveAll() / guardarConAviso(): _fbSave() directo no
+  //    cambia la versión y otro equipo abierto puede borrar el cambio.
+  if (!['firebase.js', 'app.js'].includes(f) && /_fbSave\(/.test(codigo)) {
+    console.error('❌ js/' + f + ' llama _fbSave() directo: usa saveAll() o guardarConAviso()');
+    errores++;
+  }
   // Solo declaraciones al inicio de línea (globales); las anidadas van indentadas
   const re = /^(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(/gm;
   let m;

@@ -60,15 +60,9 @@ function guardarIngreso(){
     DB.otrosIngresos.push(g);
   }
   tsSeccion('otrosIngresos');
-  DB._ts_otrosIngresos = Date.now();
-  snapLocal();
   cerrarModal('modal-ingreso');
   renderOtrosIngresos();
-  toast('⏳ Guardando...');
-  _fbSave(DB).then(ok=>{
-    if(ok){ desencolarGuardado(); _ultimoGuardado=Date.now(); toast('✅ Ingreso guardado'); }
-    else { encolarGuardado(); programarReintento(); toast('⚠️ Guardado local — reintentando...','info'); }
-  });
+  guardarConAviso('✅ Ingreso guardado');
 }
 
 function eliminarIngreso(id){
@@ -76,13 +70,8 @@ function eliminarIngreso(id){
   DB.otrosIngresos=(DB.otrosIngresos||[]).filter(g=>g.id!==id);
   marcarBorrado('otrosIngresos',id);
   tsSeccion('otrosIngresos');
-  DB._ts_otrosIngresos = Date.now();
-  snapLocal();
+  saveAll();
   renderOtrosIngresos();
-  _fbSave(DB).then(ok=>{
-    if(ok){ desencolarGuardado(); _ultimoGuardado=Date.now(); }
-    else { encolarGuardado(); programarReintento(); }
-  });
   toast('Ingreso eliminado');
 }
 

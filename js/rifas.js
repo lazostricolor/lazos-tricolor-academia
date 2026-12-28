@@ -143,12 +143,7 @@ function togglePagoNumero(rifaId, key, num){
 
 function _saveRifas(){
   tsSeccion('rifas');
-  DB._ts_rifas = Date.now();
-  snapLocal();
-  _fbSave(DB).then(function(ok){
-    if(ok){ desencolarGuardado(); _ultimoGuardado=Date.now(); }
-    else { encolarGuardado(); programarReintento(); }
-  });
+  saveAll();
 }
 
 // ── CRUD Rifa ──
@@ -246,22 +241,8 @@ function guardarRifa(){
   }
   cerrarModal('modal-rifa');
   renderRifas();
-  // Guardar con confirmación explícita
   tsSeccion('rifas');
-  DB._ts_rifas = Date.now();
-  snapLocal();
-  toast('⏳ Guardando rifa...');
-  _fbSave(DB).then(function(ok){
-    if(ok){
-      desencolarGuardado();
-      _ultimoGuardado = Date.now();
-      toast('✅ Rifa guardada en Firebase');
-    } else {
-      encolarGuardado();
-      programarReintento();
-      toast('⚠️ Guardado local — reintentando...','info');
-    }
-  });
+  guardarConAviso('✅ Rifa guardada en Firebase', '⏳ Guardando rifa...');
 }
 
 function eliminarRifa(id){
@@ -507,13 +488,7 @@ function guardarNumsAlumna(){
   cerrarModal('modal-nums-alumna');
   renderRifas();
   tsSeccion('rifas');
-  DB._ts_rifas = Date.now();
-  snapLocal();
-  toast('⏳ Guardando...');
-  _fbSave(DB).then(function(ok){
-    if(ok){ desencolarGuardado(); _ultimoGuardado = Date.now(); toast('✅ Números guardados en Firebase'); }
-    else  { encolarGuardado(); programarReintento(); toast('⚠️ Guardado local — reintentando...','info'); }
-  });
+  guardarConAviso('✅ Números guardados en Firebase');
 }
 
 function quitarNumsAlumna(){
@@ -609,12 +584,7 @@ function guardarGanador(){
   cerrarModal('modal-ganador');
   renderRifas();
   tsSeccion('rifas');
-  DB._ts_rifas = Date.now();
-  snapLocal();
-  _fbSave(DB).then(function(ok){
-    if(ok){ desencolarGuardado(); _ultimoGuardado=Date.now(); }
-    else { encolarGuardado(); programarReintento(); }
-  });
+  saveAll();
   toast('🏆 Número ganador registrado: '+num);
 }
 

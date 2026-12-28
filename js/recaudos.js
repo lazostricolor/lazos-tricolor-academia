@@ -133,12 +133,7 @@ function enviarRecaudoAPresentaciones(rid){
 
 function _saveRecaudos(){
   tsSeccion('recaudos');
-  DB._ts_recaudos = Date.now();
-  snapLocal();
-  _fbSave(DB).then(function(ok){
-    if(ok){ desencolarGuardado(); _ultimoGuardado=Date.now(); }
-    else { encolarGuardado(); programarReintento(); }
-  });
+  saveAll();
 }
 
 function abrirModalRecaudo(id){

@@ -240,7 +240,7 @@ function guardarEventoCal(){
   }
   tsSeccion('planificador');
   cerrarModal('modal-evento');
-  saveBackground();
+  saveAll();
   renderPlanificador();
   toast('📅 Evento guardado ✓');
 }
@@ -250,7 +250,7 @@ function eliminarEventoCal(id){
   DB.planificador=(DB.planificador||[]).filter(e=>e.id!==id);
   marcarBorrado('planificador',id);
   tsSeccion('planificador');
-  saveBackground(); renderPlanificador(); toast('Evento eliminado');
+  saveAll(); renderPlanificador(); toast('Evento eliminado');
 }
 
 
@@ -269,16 +269,6 @@ function honorariosMes(mk){
   return total;
 }
 
-
-// ── Total ingresos del mes (mensualidades pagadas + otros ingresos) ──
-function totalIngresosMes(mk){
-  let mens=0;
-  getAlumnasMes(mk).forEach(a=>{
-    mens+=estadoMes(a,mk).abonado;
-  });
-  const otros=totalOtrosIngresosMes(mk);
-  return mens+otros;
-}
 
 // ── Total gastos del mes (honorarios + gastos varios) ──
 function totalGastosMes(mk){

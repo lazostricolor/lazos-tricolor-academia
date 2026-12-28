@@ -55,9 +55,6 @@ function ecNombreArchivo(nombre){
   r = r.replace(/[^A-Za-z0-9 _-]/g,'').trim().replace(/\s+/g,'-');
   return r || 'alumna';
 }
-function ecEscapar(s){
-  return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
 // Lista ordenada de abonos de una alumna, filtrada por año
 function ecListarAbonos(id, anio){
   const a = ecBuscarAlumna(id);
@@ -96,8 +93,7 @@ function ecAniosDisponibles(id){
    No guarda nada: los pagos y los abonos se quedan como están. */
 function estadoMes(a, mk){
   const p     = getPago(a.id, mk);
-  const base  = calcMensualidad(a, mk);
-  const valor = p.beca ? Math.floor(base/2) : base;
+  const { base, valor, beca } = valorMensualidad(a, mk);
   const est   = !p.pagado && a.abonos ? ecCalcularEstado(a.id, mk.substring(0,4)) : null;
   const m     = est && est.meses.find(x=>x.mk===mk);   // los meses futuros aún no se causan
   const abonado = p.pagado ? valor : (m ? m.abonado : 0);
@@ -107,7 +103,7 @@ function estadoMes(a, mk){
     saldo:  Math.max(0, valor-abonado),
     pagado: !!p.pagado || (abonado>0 && abonado>=valor),
     manual: !!p.pagado,
-    beca:   !!p.beca,
+    beca,
     fechaPago: p.fechaPago || aplicado
   };
 }
@@ -122,7 +118,7 @@ function badgeMes(e, corta){
 /* Devuelve el estado de cuenta anual completo.
    - Recorre enero..mes actual del año pedido
    - Salta meses anteriores a la fechaIngreso (alumnaActivaEnMes)
-   - Valor del mes: calcMensualidad() + regla de beca de pagos.js
+   - Valor del mes: valorMensualidad() (utils.js), beca incluida
    - Los meses con p.pagado === true quedan SALDADOS y fuera del reparto
    - Los abonos se aplican en cascada al mes más antiguo con saldo    */
 function ecCalcularEstado(id, anio){
@@ -137,14 +133,12 @@ function ecCalcularEstado(id, anio){
     if(mk > mkHoy) break;                    // solo hasta el mes actual
     if(!alumnaActivaEnMes(a, mk)) continue;  // respeta la fecha de ingreso
     const p    = getPago(a.id, mk);
-    const base = calcMensualidad(a, mk);
-    const real = p.beca ? Math.floor(base/2) : base;
+    const { base, valor, beca } = valorMensualidad(a, mk);
     meses.push({
-      mk, base, valor: real,
-      beca: !!p.beca,
+      mk, base, valor, beca,
       saldado: !!p.pagado,
       fechaPago: p.fechaPago || null,
-      abonado: p.pagado ? real : 0,
+      abonado: p.pagado ? valor : 0,
       aplicaciones: []
     });
   }
@@ -264,7 +258,7 @@ function ecRenderEstadoCuenta(){
           <td style="white-space:nowrap">${ecFechaLarga(p.fecha)}</td>
           <td style="text-align:right;font-weight:700">${formatCOP(p.monto)}</td>
           <td style="font-size:12px">${destino}${p.excedente?` <span style="color:var(--muted)">· a favor ${formatCOP(p.excedente)}</span>`:''}</td>
-          <td style="font-size:12px;color:var(--muted)">${ecEscapar(p.nota)}</td>
+          <td style="font-size:12px;color:var(--muted)">${esc(p.nota)}</td>
           <td><button class="btn btn-danger btn-sm btn-icon" title="Eliminar abono"
                 onclick="ecEliminarAbono('${p.key}')">🗑️</button></td>
         </tr>`;
@@ -288,9 +282,9 @@ function ecRenderEstadoCuenta(){
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px">
       <div style="flex:1;min-width:180px">
         <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Alumna</div>
-        <div style="font-weight:700">${ecEscapar(a.nombre)}</div>
+        <div style="font-weight:700">${esc(a.nombre)}</div>
         <div style="font-size:12px;color:var(--muted)">
-          ${ecEscapar(a.categoria?catNombre(a.categoria):'—')} · Ingreso: ${a.fechaIngreso||'—'}
+          ${esc(a.categoria?catNombre(a.categoria):'—')} · Ingreso: ${a.fechaIngreso||'—'}
         </div>
         <div style="font-size:12px;color:var(--muted)">${condiciones.join(' · ')}</div>
       </div>
@@ -431,7 +425,7 @@ function ecHtmlPDF(est, logoSrc){
       <td style="padding:7px 9px;border-bottom:1px solid #e5e7eb;white-space:nowrap">${ecFechaLarga(p.fecha)}</td>
       <td style="padding:7px 9px;border-bottom:1px solid #e5e7eb;text-align:right;font-weight:700">${formatCOP(p.monto)}</td>
       <td style="padding:7px 9px;border-bottom:1px solid #e5e7eb;font-size:11px">${destino}${p.excedente?` · <em>a favor ${formatCOP(p.excedente)}</em>`:''}</td>
-      <td style="padding:7px 9px;border-bottom:1px solid #e5e7eb;font-size:11px;color:#6b7280">${ecEscapar(p.nota)}</td>
+      <td style="padding:7px 9px;border-bottom:1px solid #e5e7eb;font-size:11px;color:#6b7280">${esc(p.nota)}</td>
     </tr>`;
   }).join('') || `<tr><td colspan="4" style="padding:14px;text-align:center;color:#6b7280">Sin abonos registrados</td></tr>`;
 
@@ -458,14 +452,14 @@ function ecHtmlPDF(est, logoSrc){
       <tr>
         <td style="width:33%;background:#f3f4f6;border-left:3px solid #3a57e8;padding:8px 11px;vertical-align:top">
           <div style="font-size:9.5px;text-transform:uppercase;color:#6b7280;letter-spacing:.6px">Alumna</div>
-          <div style="font-weight:700">${ecEscapar(a.nombre)}</div>
-          <div style="font-size:11px;color:#6b7280">${ecEscapar(a.categoria?catNombre(a.categoria):'—')}</div>
+          <div style="font-weight:700">${esc(a.nombre)}</div>
+          <div style="font-size:11px;color:#6b7280">${esc(a.categoria?catNombre(a.categoria):'—')}</div>
         </td>
         <td style="width:6px"></td>
         <td style="width:33%;background:#f3f4f6;border-left:3px solid #3a57e8;padding:8px 11px;vertical-align:top">
           <div style="font-size:9.5px;text-transform:uppercase;color:#6b7280;letter-spacing:.6px">Acudiente</div>
-          <div style="font-weight:700">${ecEscapar(a.repNombre||'—')}</div>
-          <div style="font-size:11px;color:#6b7280">${ecEscapar(a.telefono||'')}</div>
+          <div style="font-weight:700">${esc(a.repNombre||'—')}</div>
+          <div style="font-size:11px;color:#6b7280">${esc(a.telefono||'')}</div>
         </td>
         <td style="width:6px"></td>
         <td style="width:33%;background:#f3f4f6;border-left:3px solid #3a57e8;padding:8px 11px;vertical-align:top">
@@ -537,7 +531,7 @@ function ecHtmlPDF(est, logoSrc){
           Firma responsable academia</td>
         <td style="width:10%"></td>
         <td style="width:45%;border-top:1px solid #9ca3af;padding-top:5px;font-size:10.5px;color:#6b7280;text-align:center">
-          Recibido por ${ecEscapar(a.repNombre||'acudiente')}</td>
+          Recibido por ${esc(a.repNombre||'acudiente')}</td>
       </tr>
     </table>
   </div>`;
@@ -565,7 +559,7 @@ function ecVistaImpresion(){
 
   const doc = `<!DOCTYPE html>
 <html lang="es"><head><meta charset="UTF-8">
-<title>${ecEscapar(titulo)}</title>
+<title>${esc(titulo)}</title>
 <style>
   @page { size: letter; margin: 14mm; }
   body { margin:0; padding:18px; background:#fff; }

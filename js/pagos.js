@@ -16,7 +16,6 @@ function renderPagos(){
   const activas=getAlumnasMes(mk);
   const hoy=getHoyReal();
   const esPasado=mk<mesKey(hoy);
-  let pendientesWA=[];
   let totalRec=0,totalProy=0;
 
   let rows=activas.map(a=>{
@@ -24,7 +23,6 @@ function renderPagos(){
     const vencido=!e.pagado&&(esPasado||(hoy.getDate()>15&&mk===mesKey(hoy)));
     totalProy+=e.valor;
     totalRec+=e.abonado;
-    if(!e.pagado&&a.telefono) pendientesWA.push(a);
     return`<tr class="pago-row${vencido?' vencido':''}">
       <td><div style="display:flex;align-items:center;gap:8px"><div class="avatar">${a.foto?`<img src="${a.foto}">`:''}${!a.foto?iniciales(a.nombre):''}</div>${esc(a.nombre)}</div></td>
       <td>${catBadge(a.categoria)}</td>
@@ -59,9 +57,6 @@ function renderPagos(){
   `;
 
   // Banner WA
-  const banner=document.getElementById('wa-banner-pagos');
-  banner._pendientes=pendientesWA;
-  banner._mk=mk;
   renderBannerCobros();   // cobros.js
 
   // ── Gráfico ingresos del mes ──
@@ -98,37 +93,15 @@ async function togglePago(id,mk,pagado){
   // Object.assign sobre el pago existente: preserva beca, notas y demás campos
   setPago(id,mk,{...p,pagado,fechaPago:pagado?dateStr(getHoyReal()):null,_editTs:Date.now()});
   tsSeccion('pagos');
-  DB._ts_pagos=Date.now();
   renderPagos();
   if(activeSection==='dashboard') renderDashboard();
-  toast('⏳ Guardando...');
-  // Esperar la confirmación REAL de Firebase antes de decir "guardado"
-  const ok=await saveAll();
-  if(ok){
-    toast(pagado?'✅ Pago registrado y guardado':'✅ Pago revertido y guardado','ok');
-  } else {
-    toast('⚠️ Guardado local — reintentando sincronizar...','info');
-  }
+  await guardarConAviso(pagado?'✅ Pago registrado y guardado':'✅ Pago revertido y guardado');
 }
 async function toggleBeca(id,mk,beca){
   const p=getPago(id,mk);
   setPago(id,mk,{...p,beca,_editTs:Date.now()});
   tsSeccion('pagos');           // FALTABA: sin esto, otro dispositivo pisaba la beca
-  DB._ts_pagos=Date.now();
   renderPagos();
   if(activeSection==='dashboard') renderDashboard();
-  toast('⏳ Guardando...');
-  const ok=await saveAll();
-  if(ok){ toast(beca?'✅ Beca aplicada y guardada':'✅ Beca retirada y guardada','ok'); }
-  else  { toast('⚠️ Guardado local — reintentando sincronizar...','info'); }
-}
-function enviarRecordatoriosWA(){
-  const banner=document.getElementById('wa-banner-pagos');
-  const pendientes=banner._pendientes||[];
-  const mk=banner._mk;
-  if(!pendientes.length){toast('Sin pendientes con WhatsApp','info');return;}
-  const a=pendientes[0];
-  const e=estadoMes(a,mk);
-  const msg=`Hola ${a.nombre.split(' ')[0]}! 👋\n\nTe recordamos que ${e.abonado?'el saldo de ':''}tu mensualidad de *${mesLabel(mk)}* por *${formatCOP(e.saldo)}* está pendiente.\n\n💃 Academia de Danzas Lazos Tricolor\n📍 Soacha, Cundinamarca`;
-  window.open(`https://wa.me/57${a.telefono.replace(/\D/g,'')}?text=${encodeURIComponent(msg)}`,'_blank');
+  await guardarConAviso(beca?'✅ Beca aplicada y guardada':'✅ Beca retirada y guardada');
 }

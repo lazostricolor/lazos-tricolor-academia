@@ -66,7 +66,6 @@ Para probar en local: `python3 -m http.server 8000` y abrir `http://localhost:80
 - `npm run revisar` — sintaxis de todo `js/` y funciones definidas dos veces.
 - GitHub corre las dos cosas en cada PR y en cada cambio a `main` (pestaña
   **Actions**). Si sale en rojo, no fusiones.
-- `TEST-E~1.HTM` — arnés de `estado-cuenta.js`; se abre en el navegador.
 
 ## Reglas de oro
 
@@ -83,10 +82,10 @@ Para probar en local: `python3 -m http.server 8000` y abrir `http://localhost:80
 4. **Toda escritura sigue el mismo patrón:**
    ```js
    tsSeccion('rifas');
-   DB._ts_rifas = Date.now();
-   snapLocal();
-   _fbSave(DB).then(ok => { /* toast solo si ok === true */ });
+   guardarConAviso('✅ Rifa guardada');   // o saveAll() si no hace falta avisar
    ```
+   **Nunca llames `_fbSave()` directo**: sin `saveAll()` no cambia la versión y otro
+   equipo abierto puede no enterarse del cambio.
    No muestres "guardado" antes de que Firebase confirme.
    **Sin `tsSeccion()` el cambio se puede perder**: cada guardado lleva la versión
    (`updateTime`) que este equipo conoce; si otro equipo escribió entretanto,

@@ -52,7 +52,7 @@ function generarRecibo(alumnaId){
     numRecibo = _siguienteNumRecibo();
     // Guardar el número en el propio pago para que sea estable (mismo mes = mismo recibo)
     setPago(a.id, mk, {...p, _numRecibo:numRecibo, _editTs:Date.now()});
-    tsSeccion('pagos'); DB._ts_pagos=Date.now();
+    tsSeccion('pagos');
     saveAll();
   }
 

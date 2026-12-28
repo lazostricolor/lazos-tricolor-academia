@@ -5,7 +5,7 @@
 ═══════════════════════════════════════════════════════════ */
 
 // ===================== PREINSCRIPCIONES =====================
-const FB_PREINSC_URL = `https://firestore.googleapis.com/v1/projects/lazos-tricolor-academia/databases/(default)/documents/inscripciones`;
+const FB_PREINSC_URL = FB_BASE + '/inscripciones';
 let _preinscripciones = [];
 
 async function cargarPreinscripciones() {

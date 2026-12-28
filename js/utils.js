@@ -60,6 +60,12 @@ function calcMensualidad(alumna,mk){
   if(alumna.familiar) return esMedio?t.medioFamiliar:t.familiar;
   return esMedio?t.medio:t.base;
 }
+// Lo que vale el mes para esa alumna, con la media beca si la tiene.
+// Única regla de beca del panel: los abonos y saldos salen de estadoMes().
+function valorMensualidad(alumna,mk){
+  const base=calcMensualidad(alumna,mk), beca=!!getPago(alumna.id,mk).beca;
+  return { base, beca, valor: beca?Math.floor(base/2):base };
+}
 function getAlumnasMes(mk){
   // Activas + retiradas que estuvieron activas en ese mes (hasta su fecha de retiro).
   // Así los meses viejos conservan su lista real, y los meses posteriores al retiro no las muestran.

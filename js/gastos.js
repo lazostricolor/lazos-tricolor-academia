@@ -55,22 +55,9 @@ function guardarGastoV(){
     DB.gastosV.push(g);
   }
   tsSeccion('gastosV');
-  DB._ts_gastosV = Date.now(); // asegurar que Firebase guarda el timestamp
-  snapLocal();
   cerrarModal('modal-gasto-v');
   renderGastosV();
-  toast('⏳ Guardando...');
-  _fbSave(DB).then(ok=>{
-    if(ok){
-      desencolarGuardado();
-      _ultimoGuardado = Date.now();
-      toast('✅ Gasto guardado');
-    } else {
-      encolarGuardado();
-      programarReintento();
-      toast('⚠️ Guardado local — reintentando...','info');
-    }
-  });
+  guardarConAviso('✅ Gasto guardado');
 }
 
 function eliminarGastoV(id){
@@ -78,12 +65,8 @@ function eliminarGastoV(id){
   DB.gastosV=(DB.gastosV||[]).filter(g=>g.id!==id);
   marcarBorrado('gastosV',id);
   tsSeccion('gastosV');
-  snapLocal();
+  saveAll();
   renderGastosV();
-  _fbSave(DB).then(ok=>{
-    if(ok){ desencolarGuardado(); _ultimoGuardado=Date.now(); }
-    else { encolarGuardado(); programarReintento(); }
-  });
   toast('Gasto eliminado');
 }
 
