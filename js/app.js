@@ -22,6 +22,7 @@ async function init(){
     });
 
     // 3. Cargar datos locales primero (el más reciente entre los snapshots)
+    await Promise.race([cargarFotosEquipo(), new Promise(r=>setTimeout(r,1500))]);
     loadDB();
     renderDashboard();
 
@@ -34,6 +35,7 @@ async function init(){
       setTimeout(()=>sincronizarReinscripciones(true), 1500);
     }
 
+    iniciarFotos();       // sube y baja las fotos (fotos.js)
     iniciarRespaldos();   // copia diaria en la nube (respaldo.js)
 
     // 5. Si había guardados pendientes de sesión anterior, reintentarlos

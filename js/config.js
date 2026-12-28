@@ -48,9 +48,13 @@ function renderConfig(){
       <div class="table-card" style="grid-column:1/-1">
         <div class="table-card-header"><h3>🗂️ Respaldos en la nube</h3></div>
         <div style="padding:16px;font-size:13px">
-          <p style="margin:0 0 10px;color:var(--muted)">Se guarda una copia sola cada día que abres el panel. Se conservan las últimas ${RESPALDOS_DIARIOS} diarias y las últimas ${RESPALDOS_PREVIOS} hechas antes de importar. No incluyen fotos, sudaderas, rumba, encuestas ni coreografías.</p>
+          <p style="margin:0 0 10px;color:var(--muted)">Se guarda una copia sola cada día que abres el panel. Se conservan las últimas ${RESPALDOS_DIARIOS} diarias y las últimas ${RESPALDOS_PREVIOS} hechas antes de importar. No incluyen las fotos (se guardan aparte, abajo), sudaderas, rumba, encuestas ni coreografías.</p>
           <div id="respaldos-lista" style="max-height:320px;overflow:auto">Cargando...</div>
         </div>
+      </div>
+      <div class="table-card" style="grid-column:1/-1">
+        <div class="table-card-header"><h3>📷 Fotos de las alumnas</h3></div>
+        <div id="fotos-nube" style="padding:16px;font-size:13px;color:var(--muted)"></div>
       </div>
       <div class="table-card" style="grid-column:1/-1">
         <div class="table-card-header"><h3>ℹ️ Información del Sistema</h3></div>
@@ -68,6 +72,7 @@ function renderConfig(){
     </div>
   `;
   renderRespaldos();
+  renderFotosNube();
 }
 function repararYResubir(){
   repararFechasIngreso();
