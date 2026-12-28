@@ -34,6 +34,8 @@ async function init(){
       setTimeout(()=>sincronizarReinscripciones(true), 1500);
     }
 
+    iniciarRespaldos();   // copia diaria en la nube (respaldo.js)
+
     // 5. Si había guardados pendientes de sesión anterior, reintentarlos
     if(hayGuardadoPendiente()){
       console.log('🔄 Guardado pendiente detectado al arrancar — sincronizando...');
@@ -162,6 +164,7 @@ window.addEventListener('offline', function(){
 
 // Antes de cerrar o navegar fuera — guardar todo
 window.addEventListener('pagehide', function(){
+  if(_sesionCerrada) return;
   if(_localVersion > 0){
     snapLocal();
     // Intento final con keepalive=true (el único que funciona en pagehide)
@@ -205,6 +208,14 @@ fbAuth.onAuthStateChanged(async u => {
     // Entró con otra cuenta de Google: no tiene permiso
     try{ await fbAuth.signOut(); }catch(_){}
     mostrarLoginError('La cuenta '+(u.email||'')+' no está autorizada.');
+  }
+  if(_sesionCerrada) return;           // esta pestaña está saliendo: _salir() recarga
+  if(_iniciado && !u){
+    // La sesión se cerró en otra pestaña. Solo se guarda copia si a esta le faltaba subir algo.
+    if(hayCambiosSinSubir()){ snapLocal(); encolarGuardado(); }
+    _sesionCerrada = true;
+    location.reload();
+    return;
   }
   document.getElementById('login-screen').style.display='flex';
   document.getElementById('app').style.visibility='hidden';

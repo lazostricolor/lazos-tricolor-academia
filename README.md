@@ -43,7 +43,9 @@ js/
   planificador.js   Calendario
   preinscripciones.js
   archivo.js        Retirados
-  config.js         Exportar / importar
+  importar.js       Valida un respaldo y calcula qué cambiaría (probado con npm test)
+  respaldo.js       Copias fechadas en la nube y pantalla de importar
+  config.js         Exportar y pantalla de Configuración
   app.js            init(), polling y arranque — SIEMPRE el último
 ```
 
@@ -166,7 +168,16 @@ Para activarla en Firebase (una sola vez):
 Documento único en Firestore:
 `academias/lazos-tricolor/datos/principal`, campo `data` (JSON en string).
 
-Respaldos locales: `localStorage._db` + 3 snapshots rotativos.
+Respaldos locales: `localStorage._db` + 3 snapshots rotativos. Al cerrar sesión se borran,
+pero solo después de leer la nube y comprobar que tiene todo (`confirmarTodoSubido`).
+
+Respaldos en la nube: `academias/lazos-tricolor/respaldos/{id}`, con el mismo campo `data`.
+Una copia por día al abrir el panel (`AAAA-MM-DD`, las últimas 30) y una antes de cada
+importación (`previo-…`, las últimas 10). Nunca se sobrescriben. Solo cubren el documento principal.
+
+**Importar reemplaza** la base por la del archivo. Lo que cambia se sella con la hora actual y lo
+que se quita deja lápida; sin eso, otro equipo desharía la importación al sincronizar. Una
+sección nueva en `DB` hay que agregarla a `_IMP_LISTAS` o `_IMP_MAPAS` (importar.js).
 
 Las fotos de las alumnas (activas **y retiradas**) **no se sincronizan**: viven solo
 en el navegador que las subió (`localStorage._fotos`), reducidas a 480 px en JPEG.

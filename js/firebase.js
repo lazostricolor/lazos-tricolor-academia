@@ -9,11 +9,19 @@
 // ── Versión local — empieza en 0 para que Firebase siempre gane al arrancar ──
 let _localVersion = 0;
 
+// Desde que se cierra la sesión, nada vuelve a escribir la copia local
+// (pagehide, beforeunload y el sondeo la volverían a crear al recargar).
+let _sesionCerrada = false;
+
 // ── BroadcastChannel — sync instantáneo entre pestañas del mismo navegador ──
 let _bc = null;
 try {
   _bc = new BroadcastChannel('lazos_sync');
   _bc.onmessage = (e) => {
+    // Otra pestaña cerró sesión con todo subido: si esta tiene lo mismo, no le falta nada
+    if(e.data && e.data.type === 'SESION_CERRADA' && e.data.firma === _firmaDatos(DB)){
+      _firmaSubida = e.data.firma; desencolarGuardado();
+    }
     if (e.data && e.data.type === 'DB_UPDATED' && e.data.version > _localVersion) {
       _localVersion = e.data.version;
       if (e.data.db) {
@@ -110,10 +118,12 @@ function _restaurarFotos(){
 // Lee la nube y la fusiona en DB (sin subir nada). Se usa cuando un guardado
 // choca con una escritura de otro equipo. Devuelve 'no-existe' | 'vacio' | 'fusionado'.
 async function _fbLeerYFusionar(){
-  const r = await fetch(`${FB_URL}?key=${FB_KEY}`, { headers: await fbHeaders() });
+  const ctrl = new AbortController(), tmout = setTimeout(()=>ctrl.abort(), 30000);
+  const r = await fetch(`${FB_URL}?key=${FB_KEY}`, { headers: await fbHeaders(), signal: ctrl.signal });
   if(r.status === 404){ _fbUpdateTime = null; return 'no-existe'; }
   if(!r.ok) throw new Error('lectura HTTP '+r.status);
   const j = await r.json();
+  clearTimeout(tmout);
   _fbUpdateTime = j.updateTime || null;
   const raw = j.fields?.data?.stringValue;
   if(!raw) return 'vacio';
@@ -122,6 +132,7 @@ async function _fbLeerYFusionar(){
   DB = mergeDB(DB, parsed);
   _restaurarFotos();
   repararFechasIngreso();
+  _marcarSiIgualANube(parsed);
   _localVersion = Math.max(_localVersion||0, parsed._version||0);
   snapLocal();
   if(_firmaDatos(DB) !== antes){
@@ -249,6 +260,7 @@ let _reintentosTimer = null;
 let _ultimoGuardado = 0; // timestamp del último guardado exitoso
 
 function snapLocal(){
+  if(_sesionCerrada) return;
   try{
     const copia = _sinFotos(DB, {_version: _localVersion, _snap: Date.now()});
     localStorage.setItem('_db', JSON.stringify(copia));
@@ -258,6 +270,7 @@ function snapLocal(){
 }
 
 function encolarGuardado(){
+  if(_sesionCerrada) return;
   try{ localStorage.setItem(COLA_KEY, String(Date.now())); }catch(e){ console.warn('Cola de guardado no cabe en localStorage:', e); }
 }
 function desencolarGuardado(){ localStorage.removeItem(COLA_KEY); }
@@ -322,7 +335,13 @@ async function _fbSaveInterno(){
   // try/finally: si algo lanza antes de terminar, _guardandoAhora se quedaba
   // en true para siempre y el panel dejaba de guardar y sincronizar sin avisar.
   try{
-  const fotos = {};
+  // Se conservan las de alumnas que aún no están en DB (p. ej. al entrar sin internet
+  // después de cerrar sesión); solo se descartan las de alumnas eliminadas.
+  let fotos = {};
+  try{ fotos = JSON.parse(localStorage.getItem('_fotos')||'{}'); }catch(e){}
+  const _elim = (DB._borrados||{}).alumnosRetirados || {};
+  Object.keys(fotos).forEach(id=>{ if(_elim[id] > 0) delete fotos[id]; });
+  [...(DB.alumnos||[]), ...(DB.alumnosRetirados||[])].forEach(a=>{ if(a) delete fotos[a.id]; });
   [...(DB.alumnos||[]), ...(DB.alumnosRetirados||[])].forEach(a=>{ if(a && a.foto) fotos[a.id]=a.foto; });
   // Las fotos solo viven en este navegador. Si no caben, se sigue guardando
   // la base en Firebase, que es lo importante.
@@ -460,12 +479,34 @@ if(typeof window !== 'undefined'){
 
   // ── Aviso al cerrar si quedó algo sin subir ────────────────────────────
   window.addEventListener('beforeunload', function(e){
-    if(hayGuardadoPendiente()){
+    if(!_sesionCerrada && hayGuardadoPendiente()){
       e.preventDefault();
       e.returnValue = 'Hay cambios que aún no se han subido a la nube. Si cierras ahora, no los verás en otro computador.';
       return e.returnValue;
     }
   });
+}
+
+// ── Cierre de sesión ───────────────────────────────────────────────────────
+// true solo si, leyendo la nube de nuevo, contiene todo lo que tiene este equipo.
+async function confirmarTodoSubido(){
+  if(navigator.onLine === false) return false;
+  // Otra pestaña pudo dejar en la copia local algo que no alcanzó a subir
+  try{
+    const otra = JSON.parse(localStorage.getItem('_db')||'null');
+    if(otra && otra.alumnos && (otra._version||0) > _localVersion){ DB = mergeDB(DB, otra); _restaurarFotos(); }
+  }catch(e){ console.warn('Copia local ilegible:', e.message); }
+  for(let i=0; i<3; i++){
+    _firmaSubida = null;               // solo vale lo que se lea ahora
+    await _fbLeerYFusionar();          // la vuelve a marcar si DB quedó igual a la nube
+    if(_firmaSubida !== null && _firmaSubida === _firmaDatos(DB)){ desencolarGuardado(); return true; }
+    if(!await saveAll()) return false;
+  }
+  return false;
+}
+// Las fotos (_fotos) NO se borran: no están en la nube y se perderían para siempre.
+function borrarCopiaLocal(){
+  ['_db','_snap_0','_snap_1','_snap_2','_db_version',COLA_KEY].forEach(k=>localStorage.removeItem(k));
 }
 
 function actualizarIndicadorGuardado(ok){
