@@ -143,7 +143,7 @@
         <div id="wa-banner-pagos" class="wa-banner" style="display:none">
           <span style="font-size:22px">📲</span>
           <p id="wa-banner-text"></p>
-          <button class="btn btn-wa btn-sm" onclick="enviarRecordatoriosWA()">Enviar Recordatorios WhatsApp</button>
+          <button class="btn btn-wa btn-sm" onclick="abrirCobrosWA()">Cobrar por WhatsApp</button>
         </div>
         <div class="table-card">
           <div class="table-card-header">
@@ -565,6 +565,15 @@
   </div>
 </div>
 <!-- MODAL ESTADO DE CUENTA -->
+<div class="modal-overlay" id="modal-cobros">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header">
+      <h3 id="modal-cobros-title">Cobros por WhatsApp</h3>
+      <button class="modal-close" aria-label="Cerrar" onclick="cerrarModal('modal-cobros')">✕</button>
+    </div>
+    <div class="modal-body" id="modal-cobros-body"></div>
+  </div>
+</div>
 <div class="modal-overlay" id="modal-estado-cuenta">
   <div class="modal" style="max-width:900px">
     <div class="modal-header">
@@ -1387,6 +1396,7 @@
 <script src="js/ficha.js"></script>
 <script src="js/preinscripciones.js"></script>
 <script src="js/reinscripcion.js"></script>
+<script src="js/cobros.js"></script>
 <script src="js/archivo.js"></script>
 <script src="js/vestuario.js"></script>
 <script src="js/config.js"></script>

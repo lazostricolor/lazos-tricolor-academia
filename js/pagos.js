@@ -59,14 +59,9 @@ function renderPagos(){
 
   // Banner WA
   const banner=document.getElementById('wa-banner-pagos');
-  if(pendientesWA.length>0){
-    banner.style.display='flex';
-    document.getElementById('wa-banner-text').textContent=`${pendientesWA.length} alumna${pendientesWA.length>1?'s con pagos':'con pago'} pendiente${pendientesWA.length>1?'s':''} en ${mesLabel(mk)}`;
-    banner._pendientes=pendientesWA;
-    banner._mk=mk;
-  } else {
-    banner.style.display='none';
-  }
+  banner._pendientes=pendientesWA;
+  banner._mk=mk;
+  renderBannerCobros();   // cobros.js
 
   // ── Gráfico ingresos del mes ──
   const chartPagos=document.getElementById('pagos-charts');

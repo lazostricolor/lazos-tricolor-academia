@@ -176,7 +176,7 @@ async function _fbCargar(){
       // academia, vuelvo días después y no está".
       const _SECCIONES_TS = ['alumnos','alumnosRetirados','profesores','profesoresRetirados',
         'pagos','asistencias','clases','gastos','extraDias','diasCancelados','presentaciones','planificador',
-        'gastosV','otrosIngresos','recaudos','rifas','vestuarios','usosVestuario'];
+        'gastosV','otrosIngresos','recaudos','rifas','vestuarios','usosVestuario','avisosCobro'];
       const seccionesLocalesNuevas = _SECCIONES_TS.filter(s =>
         (DB['_ts_'+s] || 0) > (parsed['_ts_'+s] || 0));
 
