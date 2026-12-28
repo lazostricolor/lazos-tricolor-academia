@@ -17,7 +17,6 @@
 
 // ===================== CONFIGURACIÓN =====================
 var ENC_COLECCION = 'respuestas';   // colección de Firestore con las respuestas
-var ENC_PAGINA    = 300;            // documentos por página al leer
 
 // Colores de datos (tomados de la paleta del panel)
 var ENC_C = {
@@ -176,11 +175,6 @@ var ENC_CARGADO = false;
 var ENC_CARGANDO= false;
 
 // ===================== UTILIDADES =====================
-function encEsc(s){
-  return String(s == null ? '' : s).replace(/[&<>"']/g, function(m){
-    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m];
-  });
-}
 function enc1(x){ return (Math.round(x*10)/10).toFixed(1); }
 function encPregunta(id){
   for(var i=0;i<ENC_PREGUNTAS.length;i++) if(ENC_PREGUNTAS[i].id===id) return ENC_PREGUNTAS[i];
@@ -191,31 +185,6 @@ function encIdsArea(cat){
                       .map(function(p){ return p.id; });
 }
 
-// ── Base REST de Firestore, derivada del FB_URL que ya usa firebase.js ──
-function encBaseURL(){
-  var m = String(typeof FB_URL !== 'undefined' ? FB_URL : '').match(/^(.*\/documents)(\/|$)/);
-  return m ? m[1] : '';
-}
-
-// ── Convertir el formato de valores de la API REST de Firestore ──
-function encValor(v){
-  if(!v) return null;
-  if('integerValue'  in v) return Number(v.integerValue);
-  if('doubleValue'   in v) return Number(v.doubleValue);
-  if('stringValue'   in v) return v.stringValue;
-  if('booleanValue'  in v) return v.booleanValue;
-  if('timestampValue'in v) return v.timestampValue;
-  if('nullValue'     in v) return null;
-  if('arrayValue'    in v) return (v.arrayValue.values||[]).map(encValor);
-  if('mapValue'      in v) return encCampos(v.mapValue.fields||{});
-  return null;
-}
-function encCampos(f){
-  var o = {};
-  Object.keys(f).forEach(function(k){ o[k] = encValor(f[k]); });
-  return o;
-}
-
 // ===================== CARGA DESDE FIRESTORE =====================
 async function cargarEncuestas(){
   if(ENC_CARGANDO) return;
@@ -224,29 +193,9 @@ async function cargarEncuestas(){
   var cont = document.getElementById('encuestas-content');
   if(cont) cont.innerHTML = '<div class="table-card"><div style="padding:40px;text-align:center;color:var(--text2)">⏳ Cargando respuestas…</div></div>';
 
-  var base = encBaseURL();
-  if(!base || typeof FB_KEY === 'undefined'){
-    ENC_CARGANDO = false;
-    if(cont) cont.innerHTML = encAvisoError('No se encontró la configuración de Firebase (FB_URL / FB_KEY).');
-    return;
-  }
-
   try{
-    var todas = [], token = '', vueltas = 0;
-    do{
-      var url = base + '/' + ENC_COLECCION + '?key=' + FB_KEY + '&pageSize=' + ENC_PAGINA +
-                (token ? '&pageToken=' + encodeURIComponent(token) : '');
-      var r = await fetch(url, { headers: await fbHeaders() });
-      if(!r.ok) throw new Error('HTTP ' + r.status);
-      var j = await r.json();
-      (j.documents || []).forEach(function(d){
-        var x = encCampos(d.fields || {});
-        delete x.email; delete x.correo;      // blindaje: jamás mostrar correos
-        todas.push(x);
-      });
-      token = j.nextPageToken || '';
-      vueltas++;
-    } while(token && vueltas < 20);
+    var todas = await leerColeccion(ENC_COLECCION);
+    todas.forEach(function(x){ delete x.email; delete x.correo; });   // blindaje: jamás mostrar correos
 
     ENC_DATOS = todas;
     ENC_CARGADO = true;
@@ -257,7 +206,7 @@ async function cargarEncuestas(){
   }catch(e){
     ENC_CARGANDO = false;
     console.warn('Encuestas — error al leer:', e.message);
-    if(cont) cont.innerHTML = encAvisoError('No se pudieron leer las respuestas: ' + encEsc(e.message) +
+    if(cont) cont.innerHTML = encAvisoError('No se pudieron leer las respuestas: ' + esc(e.message) +
       '<br><br>Revisa que exista la colección <b>' + ENC_COLECCION + '</b> y que las reglas de Firestore permitan leerla.');
     if(typeof toast === 'function') toast('⚠️ No se pudieron cargar las encuestas','err');
   }
@@ -555,7 +504,7 @@ function encHTMLBienestar(datos){
 
   var barras = ordenados.map(function(i){
     return '<div style="display:flex;align-items:center;gap:10px;padding:5px 0">' +
-      '<span style="font-size:12.5px;color:var(--text2);min-width:170px;flex:0 0 auto">' + encEsc(i.nombre) + '</span>' +
+      '<span style="font-size:12.5px;color:var(--text2);min-width:170px;flex:0 0 auto">' + esc(i.nombre) + '</span>' +
       '<div style="flex:1;height:12px;background:var(--card2);border-radius:6px;overflow:hidden">' +
         '<div style="height:100%;width:' + (i.valor/5*100) + '%;background:' + ENC_C.primary + ';border-radius:0 5px 5px 0"></div></div>' +
       '<span style="font-size:13px;font-weight:800;min-width:44px;text-align:right;color:' + color(i.valor) + '">' + enc1(i.valor) + '</span>' +
@@ -645,7 +594,7 @@ function encHTMLDetalle(datos){
       var marca = x.p.inv ? ' <span class="badge" style="background:var(--warning-lt);color:#a06d00;font-size:10px">INVERSA</span>' : '';
       html += '<div class="enc-q">' +
         '<div class="enc-q-top">' +
-          '<span style="font-size:12.5px;color:var(--text)">'+encEsc(x.p.t)+marca+'</span>' +
+          '<span style="font-size:12.5px;color:var(--text)">'+esc(x.p.t)+marca+'</span>' +
           '<span style="font-weight:800;font-size:13px;color:'+color+';white-space:nowrap">'+enc1(x.d.prom)+' /5 ' +
           '<span style="color:var(--text2);font-weight:600">('+x.d.n+')</span></span>' +
         '</div>' + encBarraApilada(x.d) + '</div>';
@@ -680,11 +629,11 @@ function encHTMLSeleccion(datos){
     var totalResp = p.k==='multiple' ? datos.length : claves.reduce(function(s,k){ return s+m[k]; },0);
     var mayor = Math.max.apply(null, claves.map(function(k){ return m[k]; }));
     claves.sort(function(a,b){ return m[b]-m[a]; });
-    html += '<div style="margin-bottom:20px"><div style="font-size:12.5px;font-weight:700;color:var(--text);margin-bottom:8px">'+encEsc(p.t)+'</div>' +
+    html += '<div style="margin-bottom:20px"><div style="font-size:12.5px;font-weight:700;color:var(--text);margin-bottom:8px">'+esc(p.t)+'</div>' +
       claves.map(function(k){
         var pct = Math.round(m[k]/totalResp*100);
         return '<div style="display:flex;align-items:center;gap:10px;padding:4px 0">' +
-          '<span style="font-size:12px;color:var(--text2);min-width:150px;flex:0 0 auto">'+encEsc(k)+'</span>' +
+          '<span style="font-size:12px;color:var(--text2);min-width:150px;flex:0 0 auto">'+esc(k)+'</span>' +
           '<div style="flex:1;height:10px;background:var(--card2);border-radius:5px;overflow:hidden">' +
             '<div style="height:100%;width:'+(m[k]/mayor*100)+'%;background:'+ENC_C.primary+';border-radius:0 4px 4px 0"></div></div>' +
           '<span style="font-size:12px;font-weight:700;min-width:56px;text-align:right">'+m[k]+' · '+pct+'%</span>' +
@@ -707,15 +656,15 @@ function encHTMLComentarios(datos){
     }).filter(function(x){ return x.txt && String(x.txt).trim(); });
     if(!items.length) return;
     totalCom += items.length;
-    html += '<div style="font-size:12.5px;font-weight:800;color:var(--primary);margin:20px 0 10px">'+encEsc(p.t)+
+    html += '<div style="font-size:12.5px;font-weight:800;color:var(--primary);margin:20px 0 10px">'+esc(p.t)+
             ' <span style="color:var(--text2);font-weight:600">· '+items.length+'</span></div>';
 
     var tarjeta = function(i){
       return '<div style="background:var(--card2);border-left:3px solid var(--primary);border-radius:6px;padding:11px 14px;margin-bottom:8px">' +
-        '<div style="font-size:13px;color:var(--text)">'+encEsc(i.txt)+'</div>' +
+        '<div style="font-size:13px;color:var(--text)">'+esc(i.txt)+'</div>' +
         '<div style="margin-top:7px;display:flex;gap:6px;flex-wrap:wrap">' +
           '<span class="badge" style="background:var(--primary-lt);color:var(--primary)">'+(i.tipo==='alumno'?'🎓 Alumna':'👨‍👩‍👧 Acudiente')+'</span>' +
-          '<span class="badge" style="background:var(--card2);color:var(--text2);border:1px solid var(--border)">'+encEsc(i.grupo||'Sin grupo')+'</span>' +
+          '<span class="badge" style="background:var(--card2);color:var(--text2);border:1px solid var(--border)">'+esc(i.grupo||'Sin grupo')+'</span>' +
         '</div></div>';
     };
 

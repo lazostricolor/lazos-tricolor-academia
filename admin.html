@@ -48,7 +48,7 @@
       <button class="nav-item" onclick="location.href='panel-sudaderas.html'"><span class="nav-icon">👕</span>Sudaderas</button>
       <button class="nav-item" onclick="location.href='rumba.html'"><span class="nav-icon">💃</span>Rumba</button>
       <button class="nav-item" onclick="showSection('ingresos')"><span class="nav-icon">💰</span>Otros Ingresos</button>
-      <button class="nav-item" onclick="showSection('gastos')"><span class="nav-icon">🧾</span>Gastos Varios</button>
+      <button class="nav-item" onclick="showSection('gastos')"><span class="nav-icon">🧾</span>Gastos</button>
       <button class="nav-item" onclick="showSection('finanzas')"><span class="nav-icon">📈</span>Finanzas</button>
       <button class="nav-item" onclick="showSection('presentaciones')"><span class="nav-icon">🎭</span>Presentaciones</button>
       <div class="nav-section">Inscripciones</div>
@@ -246,16 +246,16 @@
         </div>
       </div>
 
-      <!-- GASTOS VARIOS -->
+      <!-- GASTOS -->
       <div id="sec-gastos" class="section">
         <div class="section-header">
-          <div class="section-title">🧾 Gastos Varios</div>
+          <div class="section-title">🧾 Gastos</div>
           <div class="mes-nav">
             <button onclick="cambiarMes('gastos',-1)">◀</button>
             <span id="gastos-mes-label">—</span>
             <button onclick="cambiarMes('gastos',1)">▶</button>
           </div>
-          <button class="btn btn-primary btn-sm" onclick="abrirModalGastoV()">➕ Nuevo Gasto</button>
+          <button class="btn btn-primary btn-sm" onclick="abrirModalGastoV(null,mesSec.gastos)">➕ Nuevo Gasto</button>
         </div>
 
         <!-- Stats del mes -->
@@ -276,6 +276,7 @@
               <option value="Logística">Logística</option>
               <option value="Imprevistos">Imprevistos</option>
               <option value="Otro">Otro</option>
+              <option value="Sin categoría">Sin categoría</option>
             </select>
           </div>
           <div id="gastos-tabla"></div>
@@ -1325,32 +1326,6 @@
   </div>
 </div>
 
-<!-- MODAL GASTO -->
-<div class="modal-overlay" id="modal-gasto">
-  <div class="modal" style="max-width:400px">
-    <div class="modal-header">
-      <h3>Agregar Gasto</h3>
-      <button class="modal-close" onclick="cerrarModal('modal-gasto')">✕</button>
-    </div>
-    <div class="modal-body">
-      <div class="form-grid" style="grid-template-columns:1fr">
-        <div class="form-group">
-          <label>Concepto</label>
-          <input type="text" id="g-concepto">
-        </div>
-        <div class="form-group">
-          <label>Monto ($)</label>
-          <input type="number" id="g-monto">
-        </div>
-      </div>
-    </div>
-    <div class="modal-footer">
-      <button class="btn btn-ghost" onclick="cerrarModal('modal-gasto')">Cancelar</button>
-      <button class="btn btn-primary" onclick="guardarGasto()">➕ Agregar</button>
-    </div>
-  </div>
-</div>
-
 <!-- ═══ SCRIPTS — el orden importa: state → utils → módulos → app ═══ -->
 
 <!-- MODAL RECIBO MENSUALIDAD -->
@@ -1420,6 +1395,9 @@
 <script src="js/config.js"></script>
 <script src="js/encuestas.js"></script>
 <script src="js/rumba-dash.js"></script>
+<script src="sudaderas.js"></script>
+<script src="sudaderas-admin.js"></script>
+<script src="js/balance.js"></script>
 <script src="js/app.js"></script>
 
 </body>

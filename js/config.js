@@ -83,10 +83,6 @@ function repararYResubir(){
   toast(`✅ ${reparadas} alumnas con fecha válida — datos subidos a Firebase`,'ok');
   renderSection(activeSection);
 }
-async function subirFirebase(){
-  await saveAll();
-  toast('Subido a Firebase ✓');
-}
 function _descargarJSON(texto, nombre){
   const url=URL.createObjectURL(new Blob([texto],{type:'application/json'}));
   const a=document.createElement('a');

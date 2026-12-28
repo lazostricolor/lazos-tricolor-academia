@@ -16,45 +16,13 @@ const RUMBA_DASH = {
   datos: null, leidoEn: 0, cargando: null, error: ''
 };
 
-// ── Lectura REST ──
-function rumbaDashBase(){
-  const m = String(FB_URL).match(/^(.*\/documents)(\/|$)/);
-  return m ? m[1] : '';
-}
-function rumbaDashValor(v){
-  if(!v) return null;
-  if('integerValue'   in v) return Number(v.integerValue);
-  if('doubleValue'    in v) return Number(v.doubleValue);
-  if('stringValue'    in v) return v.stringValue;
-  if('booleanValue'   in v) return v.booleanValue;
-  if('timestampValue' in v) return v.timestampValue;
-  if('nullValue'      in v) return null;
-  if('arrayValue'     in v) return (v.arrayValue.values || []).map(rumbaDashValor);
-  if('mapValue'       in v){
-    const o = {}, f = v.mapValue.fields || {};
-    Object.keys(f).forEach(k => { o[k] = rumbaDashValor(f[k]); });
-    return o;
-  }
-  return null;
-}
 async function rumbaDashColeccion(nombre){
-  const docs = [];
-  let token = '';
-  for(let vuelta = 0; vuelta < 20; vuelta++){
-    const url = rumbaDashBase() + '/' + nombre + '?key=' + FB_KEY + '&pageSize=300' + (token ? '&pageToken=' + encodeURIComponent(token) : '');
-    const r = await fetch(url, { headers: await fbHeaders() });
-    if(r.status === 403) throw new Error('Firestore no permitió leer los datos de rumba con esta cuenta.');
-    if(!r.ok) throw new Error('No se pudieron leer los datos de rumba (' + r.status + ').');
-    const j = await r.json();
-    (j.documents || []).forEach(d => {
-      const o = rumbaDashValor({ mapValue: { fields: d.fields || {} } });
-      o.id = d.name.split('/').pop();
-      docs.push(o);
-    });
-    token = j.nextPageToken || '';
-    if(!token) break;
+  try{ return await leerColeccion(nombre); }
+  catch(e){
+    if(e.status === 403) throw new Error('Firestore no permitió leer los datos de rumba con esta cuenta.');
+    if(e.status) throw new Error('No se pudieron leer los datos de rumba (' + e.status + ').');
+    throw e;
   }
-  return docs;
 }
 function rumbaDashCargar(){
   if(RUMBA_DASH.cargando) return RUMBA_DASH.cargando;

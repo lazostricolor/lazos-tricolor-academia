@@ -198,12 +198,12 @@ function guardarPresentacion(){
     DB.presentaciones[editPresId]=Object.assign(DB.presentaciones[editPresId]||{}, ev);
   }
   else { ev.id = 'pres_'+Date.now(); ev._editTs = Date.now(); DB.presentaciones.push(ev); }
-  tsSeccion('presentaciones'); DB._ts_presentaciones=Date.now();
+  tsSeccion('presentaciones');
   // Enlazar con el recaudo de origen, para que el botón 🎭 actualice esta misma presentación
   const recOrigen = _presDesdeRecaudo && (DB.recaudos||[]).find(function(r){ return String(r.id)===_presDesdeRecaudo; });
   if(recOrigen){
     recOrigen.presId = ev.id; recOrigen._editTs = Date.now();
-    tsSeccion('recaudos'); DB._ts_recaudos = Date.now();
+    tsSeccion('recaudos');
   }
   _presDesdeRecaudo = null;
   cerrarModal('modal-presentacion');
@@ -218,5 +218,5 @@ function eliminarPresentacion(idx){
   const [borrada]=DB.presentaciones.splice(idx,1);
   if(borrada && borrada.id!==undefined) marcarBorrado('presentaciones',borrada.id);
   tsSeccion('presentaciones');
-  saveBackground(); renderPresentaciones(); toast('Presentación eliminada');
+  saveAll(); renderPresentaciones(); toast('Presentación eliminada');
 }

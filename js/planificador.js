@@ -240,7 +240,7 @@ function guardarEventoCal(){
   }
   tsSeccion('planificador');
   cerrarModal('modal-evento');
-  saveBackground();
+  saveAll();
   renderPlanificador();
   toast('📅 Evento guardado ✓');
 }
@@ -250,40 +250,5 @@ function eliminarEventoCal(id){
   DB.planificador=(DB.planificador||[]).filter(e=>e.id!==id);
   marcarBorrado('planificador',id);
   tsSeccion('planificador');
-  saveBackground(); renderPlanificador(); toast('Evento eliminado');
-}
-
-
-
-
-// ── Honorarios reales del mes calculados desde DB.clases (semanas) ──
-function honorariosMes(mk){
-  let total = 0;
-  DB.profesores.forEach(p=>{
-    Object.entries(DB.clases[p.id]||{}).forEach(([sk, clases])=>{
-      // sk = "YYYY-MM-DD_YYYY-MM-DD" — usar el inicio de semana para filtrar
-      const inicioSemana = sk.substring(0,7); // YYYY-MM
-      if(inicioSemana === mk) total += Number(clases||0) * HONOR_POR_CLASE;
-    });
-  });
-  return total;
-}
-
-
-// ── Total ingresos del mes (mensualidades pagadas + otros ingresos) ──
-function totalIngresosMes(mk){
-  let mens=0;
-  getAlumnasMes(mk).forEach(a=>{
-    mens+=estadoMes(a,mk).abonado;
-  });
-  const otros=totalOtrosIngresosMes(mk);
-  return mens+otros;
-}
-
-// ── Total gastos del mes (honorarios + gastos varios) ──
-function totalGastosMes(mk){
-  const gastosFinanzas=(DB.gastos||[]).filter(g=>g.mes===mk).reduce((s,g)=>s+Number(g.monto),0);
-  const varios=(DB.gastosV||[]).filter(g=>g.mes===mk).reduce((s,g)=>s+Number(g.monto),0);
-  const honor=honorariosMes(mk);
-  return gastosFinanzas+varios+honor;
+  saveAll(); renderPlanificador(); toast('Evento eliminado');
 }

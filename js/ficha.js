@@ -79,7 +79,8 @@ function fsDec(v){
   if('stringValue' in v) return v.stringValue;
   if('booleanValue' in v) return v.booleanValue;
   if('integerValue' in v) return Number(v.integerValue);
-  if('doubleValue' in v) return v.doubleValue;
+  if('doubleValue' in v) return Number(v.doubleValue);
+  if('timestampValue' in v) return v.timestampValue;
   if('nullValue' in v) return null;
   if('mapValue' in v){ const o={}; const f=v.mapValue.fields||{}; Object.keys(f).forEach(k=>{ o[k]=fsDec(f[k]); }); return o; }
   if('arrayValue' in v) return (v.arrayValue.values||[]).map(fsDec);

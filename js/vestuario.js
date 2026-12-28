@@ -43,13 +43,9 @@ const EST_DEV = {
 };
 
 function _saveVest(){
-  tsSeccion('vestuarios');      DB._ts_vestuarios    = Date.now();
-  tsSeccion('usosVestuario');   DB._ts_usosVestuario = Date.now();
-  snapLocal();
-  _fbSave(DB).then(function(ok){
-    if(ok){ desencolarGuardado(); _ultimoGuardado = Date.now(); }
-    else  { encolarGuardado(); programarReintento(); }
-  });
+  tsSeccion('vestuarios');
+  tsSeccion('usosVestuario');
+  saveAll();
 }
 
 // Migra el formato anterior (piezas sueltas por tipo) a conjuntos completos

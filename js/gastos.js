@@ -1,21 +1,45 @@
 /* ═══════════════════════════════════════════════════════════
    gastos.js
-   Gastos varios por categoría
+   Registro único de gastos, por categoría
    Academia de Danzas Lazos Tricolor — Soacha, Cundinamarca
 ═══════════════════════════════════════════════════════════ */
 
 // ===================== GASTOS VARIOS =====================
+// Los gastos se anotan SOLO aquí. Hasta dic-2026 Finanzas tenía su propia lista
+// (DB.gastos, sin fecha ni categoría): esos registros no se movieron, se siguen
+// leyendo y editando donde están. Los nuevos van siempre a DB.gastosV.
 let editGastoVId = null;
 
-function abrirModalGastoV(id=null){
+function gastosDelMes(mk){
+  DB.gastos = conIds(DB.gastos||[], _SIN_ID_VIEJOS.gastos);   // los más viejos no tenían id
+  return DB.gastos.concat(DB.gastosV||[]).filter(g=>g.mes===mk);
+}
+function totalGastosRegistrados(mk){
+  return gastosDelMes(mk).reduce((s,g)=>s+Number(g.monto),0);
+}
+// En qué lista vive un gasto: 'gastos' (los viejos de Finanzas) o 'gastosV'
+function _listaGasto(id){
+  return (DB.gastos||[]).some(g=>String(g.id)===String(id)) ? 'gastos' : 'gastosV';
+}
+function _gastoPorId(id){ return (DB[_listaGasto(id)]||[]).find(g=>String(g.id)===String(id)); }
+// Mismo mes y mismo valor en las dos listas: puede ser el mismo gasto anotado
+// dos veces. Solo se señala; borrar uno lo decide la persona.
+function _posiblesRepetidos(mk){
+  const ids=new Set(), viejos=(DB.gastos||[]).filter(g=>g.mes===mk), nuevos=(DB.gastosV||[]).filter(g=>g.mes===mk);
+  viejos.forEach(v=>nuevos.forEach(n=>{ if(Number(v.monto)===Number(n.monto)){ ids.add(String(v.id)); ids.add(String(n.id)); } }));
+  return ids;
+}
+
+// mk: mes que se está viendo, para que un gasto nuevo no caiga en otro
+function abrirModalGastoV(id=null, mk=null){
   editGastoVId = id;
   const hoy = getHoyReal();
   if(id){
-    const g = (DB.gastosV||[]).find(x=>x.id===id);
+    const g = _gastoPorId(id);
     if(!g) return;
     document.getElementById('modal-gasto-v-title').textContent = 'Editar Gasto';
     document.getElementById('gv-concepto').value = g.concepto;
-    document.getElementById('gv-fecha').value    = g.fecha;
+    document.getElementById('gv-fecha').value    = g.fecha||'';
     document.getElementById('gv-hora').value     = g.hora||'';
     document.getElementById('gv-monto').value    = g.monto;
     document.getElementById('gv-cat').value      = g.cat||'Otro';
@@ -23,7 +47,7 @@ function abrirModalGastoV(id=null){
   } else {
     document.getElementById('modal-gasto-v-title').textContent = 'Nuevo Gasto';
     document.getElementById('gv-concepto').value = '';
-    document.getElementById('gv-fecha').value    = dateStr(hoy);
+    document.getElementById('gv-fecha').value    = mk && mk!==mesKey(hoy) ? mk+'-01' : dateStr(hoy);
     document.getElementById('gv-hora').value     = hoy.getHours().toString().padStart(2,'0')+':'+hoy.getMinutes().toString().padStart(2,'0');
     document.getElementById('gv-monto').value    = '';
     document.getElementById('gv-cat').value      = 'Servicios';
@@ -37,9 +61,7 @@ function guardarGastoV(){
   const fecha    = document.getElementById('gv-fecha').value;
   const monto    = Number(document.getElementById('gv-monto').value);
   if(!concepto||!fecha||!monto){ toast('Concepto, fecha y monto son obligatorios','err'); return; }
-  if(!DB.gastosV) DB.gastosV=[];
-  const g = {
-    id:      editGastoVId || String(Date.now()),
+  const campos = {
     concepto, fecha,
     hora:    document.getElementById('gv-hora').value||'',
     monto,
@@ -48,42 +70,30 @@ function guardarGastoV(){
     mes:     fecha.substring(0,7),
     _editTs: Date.now()
   };
+  let lista = 'gastosV';
   if(editGastoVId){
-    const idx = DB.gastosV.findIndex(x=>x.id===editGastoVId);
-    if(idx>=0) DB.gastosV[idx]=g;
+    const g = _gastoPorId(editGastoVId);
+    if(!g){ toast('Ese gasto ya no existe: lo eliminaron en otro equipo','err'); return; }
+    lista = _listaGasto(editGastoVId);
+    Object.assign(g, campos);
   } else {
-    DB.gastosV.push(g);
+    if(!DB.gastosV) DB.gastosV=[];
+    DB.gastosV.push({ id:String(Date.now()), ...campos });
   }
-  tsSeccion('gastosV');
-  DB._ts_gastosV = Date.now(); // asegurar que Firebase guarda el timestamp
-  snapLocal();
+  tsSeccion(lista);
   cerrarModal('modal-gasto-v');
-  renderGastosV();
-  toast('⏳ Guardando...');
-  _fbSave(DB).then(ok=>{
-    if(ok){
-      desencolarGuardado();
-      _ultimoGuardado = Date.now();
-      toast('✅ Gasto guardado');
-    } else {
-      encolarGuardado();
-      programarReintento();
-      toast('⚠️ Guardado local — reintentando...','info');
-    }
-  });
+  renderSection(activeSection);   // Gastos o Finanzas
+  guardarConAviso('✅ Gasto guardado');
 }
 
 function eliminarGastoV(id){
   if(!confirm('¿Eliminar este gasto?')) return;
-  DB.gastosV=(DB.gastosV||[]).filter(g=>g.id!==id);
-  marcarBorrado('gastosV',id);
-  tsSeccion('gastosV');
-  snapLocal();
+  const lista = _listaGasto(id);
+  DB[lista]=(DB[lista]||[]).filter(g=>String(g.id)!==String(id));
+  marcarBorrado(lista,id);
+  tsSeccion(lista);
+  saveAll();
   renderGastosV();
-  _fbSave(DB).then(ok=>{
-    if(ok){ desencolarGuardado(); _ultimoGuardado=Date.now(); }
-    else { encolarGuardado(); programarReintento(); }
-  });
   toast('Gasto eliminado');
 }
 
@@ -91,9 +101,11 @@ function renderGastosV(){
   const mk = mesSec.gastos||getMesHoy();
   document.getElementById('gastos-mes-label').textContent = mesLabel(mk);
   const catFiltro = document.getElementById('gastos-cat-filtro')?.value||'';
-  const todos = (DB.gastosV||[]).filter(g=>g.mes===mk);
+  const todos = gastosDelMes(mk).map(g=>g.cat ? g : {...g, cat:'Sin categoría'});
+  const repetidos = _posiblesRepetidos(mk);
   const lista = catFiltro ? todos.filter(g=>g.cat===catFiltro) : todos;
-  lista.sort((a,b)=>((b.fecha+b.hora)||(b.fecha)).localeCompare((a.fecha+a.hora)||(a.fecha)));
+  const cuando = g=>(g.fecha||'')+(g.hora||'');
+  lista.sort((a,b)=>cuando(b).localeCompare(cuando(a)));
 
   // Stats
   const totalMes = todos.reduce((s,g)=>s+Number(g.monto),0);
@@ -164,18 +176,19 @@ function renderGastosV(){
       </tr></thead>
       <tbody>
         ${lista.map(g=>`<tr>
-          <td style="font-size:12px">${g.fecha}</td>
+          <td style="font-size:12px">${esc(g.fecha||'Sin fecha')}</td>
           <td style="font-size:12px;color:var(--text2)">${g.hora||'—'}</td>
           <td>
             <div style="font-weight:600">${esc(g.concepto)}</div>
             ${g.nota?'<div style="font-size:11px;color:var(--text2)">'+esc(g.nota)+'</div>':''}
+            ${repetidos.has(String(g.id))?'<div style="font-size:11px;color:var(--warning);font-weight:600">⚠️ Hay otro gasto por el mismo valor este mes. Si es el mismo, elimina uno.</div>':''}
           </td>
-          <td><span class="badge badge-partial" style="font-size:10px">${catIconos[g.cat]||'📌'} ${g.cat}</span></td>
+          <td><span class="badge badge-partial" style="font-size:10px">${catIconos[g.cat]||'📌'} ${esc(g.cat)}</span></td>
           <td style="text-align:right;font-weight:700;color:var(--danger)">$${Number(g.monto).toLocaleString('es-CO')}</td>
           <td>
             <div style="display:flex;gap:4px">
-              <button class="btn btn-ghost btn-sm btn-icon" onclick="abrirModalGastoV('${g.id}')">✏️</button>
-              <button class="btn btn-danger btn-sm btn-icon" onclick="eliminarGastoV('${g.id}')">🗑️</button>
+              <button class="btn btn-ghost btn-sm btn-icon" data-id="${esc(g.id)}" onclick="abrirModalGastoV(this.dataset.id)">✏️</button>
+              <button class="btn btn-danger btn-sm btn-icon" data-id="${esc(g.id)}" onclick="eliminarGastoV(this.dataset.id)">🗑️</button>
             </div>
           </td>
         </tr>`).join('')}

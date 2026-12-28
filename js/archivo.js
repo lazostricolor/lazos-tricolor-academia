@@ -9,7 +9,7 @@ function renderArchivo(){
   // Autocuración: nadie puede estar a la vez en activas y en el archivo,
   // ni repetida dentro del archivo.
   if(typeof coherenciaAlumnas==='function' && coherenciaAlumnas(DB)){
-    tsSeccion('alumnos'); tsSeccion('alumnosRetirados'); saveBackground();
+    tsSeccion('alumnos'); tsSeccion('alumnosRetirados'); saveAll();
   }
   document.getElementById('archivo-content').innerHTML=`
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
@@ -84,7 +84,7 @@ function eliminarAlumnaDefinitivo(idx){
   marcarBorrado('alumnosRetirados',a.id);
   marcarBorrado('alumnos',a.id);   // un equipo sin sincronizar puede tenerla aún como activa
   tsSeccion('alumnosRetirados');
-  saveBackground(); renderArchivo(); toast('🗑️ '+a.nombre+' quitada del archivo — su historial se conservó');
+  saveAll(); renderArchivo(); toast('🗑️ '+a.nombre+' quitada del archivo — su historial se conservó');
 }
 
 function eliminarProfesorDefinitivo(idx){
@@ -95,5 +95,5 @@ function eliminarProfesorDefinitivo(idx){
   marcarBorrado('profesoresRetirados',p.id);
   marcarBorrado('profesores',p.id);
   tsSeccion('profesoresRetirados');
-  saveBackground(); renderArchivo(); toast('🗑️ Profesor eliminado definitivamente');
+  saveAll(); renderArchivo(); toast('🗑️ Profesor eliminado definitivamente');
 }

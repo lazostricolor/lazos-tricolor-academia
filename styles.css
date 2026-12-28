@@ -382,6 +382,8 @@ select:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-lt)}
 .asist-cell.nodia{background:transparent;color:#dee2e6;cursor:default}
 
 /* ── FINANZAS ── */
+.fin-dos{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:768px){.fin-dos{grid-template-columns:1fr}}
 .fin-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin-bottom:24px}
 .fin-card{
   background:#fff;border-radius:var(--r);padding:20px;
@@ -529,6 +531,9 @@ select:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-lt)}
 .rifa-card{background:var(--card);border-radius:var(--r);border:1px solid var(--border);margin-bottom:18px;overflow:hidden}
 .rifa-header{padding:16px 20px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;border-bottom:1px solid var(--border);flex-wrap:wrap}
 .rifa-body{padding:16px 20px}
+.rifa-card.cerrada{background:var(--card2)}
+.rifa-card.cerrada .rifa-header{opacity:.8}
+.rifa-ver{cursor:pointer;padding:12px 20px;font-size:13px;color:var(--text2)}
 .num-chip{display:inline-flex;align-items:center;justify-content:center;min-width:40px;padding:0 5px;height:40px;border-radius:8px;font-size:13px;font-weight:800;border:2px solid;cursor:pointer;transition:all .15s;position:relative}
 .num-chip.pagado{background:rgba(26,160,83,.12);border-color:#1aa053;color:#1aa053}
 .num-chip.pendiente{background:rgba(244,169,22,.1);border-color:#f4a916;color:#c98000}

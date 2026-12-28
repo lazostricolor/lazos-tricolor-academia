@@ -237,9 +237,11 @@ Object.assign(Sudaderas, {
     DOC: 'sudaderas_costos/2026',
 
     // ── Telas ya compradas. Para agregar otra compra, añade una línea. ──
+    // Con fecha:'AAAA-MM-DD' entra en el balance de ese mes (js/balance.js).
+    // aprox:true = la fecha es aproximada; al saber la real, cámbiala y quita aprox.
     TELAS: [
-      { concepto: 'Telas — primera compra',  valor: 493399 },
-      { concepto: 'Telas — segunda compra',  valor: 300000 }
+      { concepto: 'Telas — primera compra',  valor: 493399, fecha: '2026-11-01', aprox: true },
+      { concepto: 'Telas — segunda compra',  valor: 300000, fecha: '2026-11-01', aprox: true }
     ],
 
     // ── Confección, por unidad ──

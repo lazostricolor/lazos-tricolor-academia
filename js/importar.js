@@ -12,7 +12,7 @@ const _IMP_LISTAS = ['alumnos','alumnosRetirados','profesores','profesoresRetira
 const _IMP_MAPAS = ['pagos','asistencias','clases','extraDias','diasCancelados'];
 const _IMP_NOMBRES = { alumnos:'Alumnas activas', alumnosRetirados:'Alumnas en archivo', profesores:'Profesores',
   profesoresRetirados:'Profesores retirados', pagos:'Mensualidades', asistencias:'Asistencias', clases:'Clases de profesores',
-  gastos:'Gastos de Finanzas', gastosV:'Gastos varios', otrosIngresos:'Otros ingresos', recaudos:'Recaudos', rifas:'Rifas',
+  gastos:'Gastos (antiguos de Finanzas)', gastosV:'Gastos', otrosIngresos:'Otros ingresos', recaudos:'Recaudos', rifas:'Rifas',
   presentaciones:'Presentaciones', planificador:'Planificador', vestuarios:'Vestuario', usosVestuario:'Préstamos de vestuario',
   extraDias:'Días extra', diasCancelados:'Días cancelados', alumnosHistoricas:'Alumnas históricas' };
 

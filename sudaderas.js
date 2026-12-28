@@ -12,10 +12,6 @@
 
 const Sudaderas = {
 
-  // --- Configúralo UNA vez (solo si usas la Opción A, Cloudinary) ---
-  CLOUDINARY_CLOUD:  'TU_CLOUD_NAME',        // <- tu "Cloud name" de Cloudinary
-  CLOUDINARY_PRESET: 'sudaderas_unsigned',   // <- nombre del "upload preset" (Unsigned)
-
   // Tabla talla -> total y cuota (total ÷ 3). Puedes moverla a state.js.
   TALLAS: {
     '6':  { total: 118650, cuota: 39550 },
@@ -124,21 +120,7 @@ const Sudaderas = {
     );
   },
 
-  /* OPCIÓN A (recomendada): sube la foto a Cloudinary (gratis, sin tarjeta)
-     y devuelve una URL que guardas en Firestore. */
-  async subirSoporteCloudinary(file) {
-    const { blob } = await this.comprimirImagen(file);   // objetivo ~150 KB
-    const fd = new FormData();
-    fd.append('file', blob);
-    fd.append('upload_preset', this.CLOUDINARY_PRESET);
-    const url = `https://api.cloudinary.com/v1_1/${this.CLOUDINARY_CLOUD}/image/upload`;
-    const resp = await fetch(url, { method: 'POST', body: fd });
-    if (!resp.ok) throw new Error('Falló la subida del soporte');
-    const data = await resp.json();
-    return data.secure_url;   // <- esto es lo que se guarda en el registro
-  },
-
-  /* OPCIÓN B (sin ningún servicio nuevo): guarda la foto como texto
+  /* Guarda la foto del comprobante como texto
      dentro del propio registro de Firestore. Va MUY comprimida porque
      un documento no puede pasar de ~1 MB. */
   async soporteComoBase64(file) {

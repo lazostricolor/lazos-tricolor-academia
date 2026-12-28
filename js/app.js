@@ -42,11 +42,7 @@ async function init(){
     if(hayGuardadoPendiente()){
       console.log('🔄 Guardado pendiente detectado al arrancar — sincronizando...');
       toast('🔄 Sincronizando datos pendientes...','info');
-      setTimeout(async ()=>{
-        const ok = await _fbSave(DB);
-        if(ok){ desencolarGuardado(); toast('✅ Datos sincronizados','ok'); }
-        else { programarReintento(); }
-      }, 3000);
+      setTimeout(()=>reintentarPendienteAhora('arranque'), 3000);
     }
 
     // 6. Autosave cada 2 minutos — SOLO si hay algo sin subir. Antes subía el
@@ -69,42 +65,14 @@ async function init(){
           const jv = await rv.json();
           if (jv.updateTime === _fbUpdateTime) return;
         }
-        const r = await fetch(`${FB_URL}?key=${FB_KEY}`, { headers: await fbHeaders() });
-        if (!r.ok) return;
-        const j = await r.json();
-        const raw = j.fields?.data?.stringValue;
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
-        const fbVersion = parsed._version || 0;
+        // La nube cambió: leer y fusionar SIEMPRE. Comparar solo `_version` dejaba
+        // por fuera cambios de otro equipo que habían subido con la misma versión.
         const localV = _localVersion || 0;
-        console.log('🔄 Poll: FB v'+fbVersion+' | Local v'+localV);
-        // Comparar versiones y hacer merge si hay diferencias
-        if(fbVersion !== localV){
-          console.log('🔄 Poll: versiones distintas — haciendo merge...');
-          const merged = mergeDB(DB, parsed);
-          const cambio = JSON.stringify(merged) !== JSON.stringify(DB);
-          DB = merged;
-          _fbUpdateTime = j.updateTime || null;   // DB ya incorporó esta versión
-          _marcarSiIgualANube(parsed);
-          _localVersion = Math.max(localV, fbVersion);
-          repararFechasIngreso();
-          _restaurarFotos();
-          snapLocal();
-          if(fbVersion > localV){
-            // Firebase tenía cambios que local no tenía — actualizar pantalla
-            if(cambio){
-              renderSection(activeSection);
-              toast('🌐 Actualizado desde otro dispositivo','info');
-            }
-            setSyncStatus('ok');
-          } else {
-            // Local tenía cambios que Firebase no tenía — subir
-            console.log('⬆️ Subiendo cambios locales a Firebase...');
-            await _fbSave(DB);
-          }
-        } else {
-          _fbUpdateTime = j.updateTime || null;   // misma versión: ya estamos al día
-        }
+        const fbVersion = await _fbLeerYFusionar('🌐 Actualizado desde otro dispositivo');
+        if(fbVersion === null) return;
+        setSyncStatus('ok');
+        // Local tenía cambios que Firebase no tiene — subir
+        if(localV > fbVersion && await _fbSave(DB)) desencolarGuardado();
       } catch(e) { console.warn('Poll error:', e.message); }
     }, 15000); // 15s — sincronización más rápida entre dispositivos
 
@@ -120,15 +88,6 @@ async function init(){
 // Cuando la app vuelve al frente (tab visible de nuevo)
 document.addEventListener('visibilitychange', function(){
   if(document.visibilityState === 'visible'){
-    console.log('👁 App visible — verificando datos pendientes...');
-    // Si hay guardado pendiente, reintentarlo
-    if(hayGuardadoPendiente() && !_guardandoAhora){
-      toast('🔄 Sincronizando...','info');
-      _fbSave(DB).then(function(ok){
-        if(ok){ desencolarGuardado(); actualizarIndicadorGuardado(true); toast('✅ Datos sincronizados','ok'); }
-        else programarReintento();
-      });
-    }
     // Si llevamos más de 2 min sin ver Firebase, cargar cambios de otros dispositivos
     if(!_guardandoAhora && (Date.now() - _ultimoGuardado) > 120000){
       _fbCargar().then(function(ok){
@@ -140,28 +99,6 @@ document.addEventListener('visibilitychange', function(){
     if(_localVersion > 0) snapLocal();
     console.log('🌑 App en background — snapshot local guardado');
   }
-});
-
-// Cuando recupera conexión a internet
-window.addEventListener('online', function(){
-  console.log('🌐 Conexión recuperada');
-  setSyncStatus('syncing');
-  if(hayGuardadoPendiente() && !_guardandoAhora){
-    toast('🌐 Conexión recuperada — sincronizando...','info');
-    setTimeout(function(){
-      _fbSave(DB).then(function(ok){
-        if(ok){ desencolarGuardado(); actualizarIndicadorGuardado(true); toast('✅ Datos guardados','ok'); }
-        else programarReintento();
-      });
-    }, 1000); // pequeña espera para que la conexión estabilice
-  }
-});
-
-// Cuando pierde conexión
-window.addEventListener('offline', function(){
-  console.log('📵 Sin conexión');
-  setSyncStatus('error');
-  toast('📵 Sin conexión — cambios guardados localmente','info');
 });
 
 // Antes de cerrar o navegar fuera — guardar todo
