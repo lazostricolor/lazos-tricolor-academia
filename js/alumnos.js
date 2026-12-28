@@ -172,10 +172,10 @@ function tablaAlumnas(lista,mk,soloLectura){
         <td><span class="badge ${b.clase}">${vencido?'<span class="led-red"></span>':''}${b.texto}</span>${soloLectura&&a.fechaRetiro?`<div style="font-size:11px;color:var(--muted);margin-top:4px">🚪 Retirada ${a.fechaRetiro}</div>`:''}</td>
         <td>
           <div style="display:flex;gap:4px">
-            ${soloLectura?'':`<button class="btn btn-ghost btn-sm btn-icon" title="Editar" onclick="abrirModalAlumna(${a.id})">✏️</button>`}
-            ${soloLectura?'':a.fichaActualizada?`<span class="btn btn-ghost btn-sm btn-icon" title="Ficha 2027 actualizada el ${esc(a.fichaActualizada)}" style="cursor:default;color:var(--success)">📋</span>`:`<button class="btn btn-wa btn-sm btn-icon" title="${a.reinscToken?'Reenviar':'Enviar'} enlace de reinscripción por WhatsApp" onclick="enviarReinscripcion(${a.id})">${a.reinscToken?'⏳':'📲'}</button>`}
-            <button class="btn btn-ghost btn-sm btn-icon" title="Historial pagos" onclick="verHistorialPagos(${a.id})">💰</button>
-            ${soloLectura?'':`<button class="btn btn-danger btn-sm btn-icon" title="Retirar" onclick="retirarAlumna(${a.id})">🚪</button>`}
+            ${soloLectura?'':`<button class="btn btn-ghost btn-sm btn-icon" title="Editar" onclick="abrirModalAlumna(${a.id})">✏️<span class="solo-movil"> Editar</span></button>`}
+            ${soloLectura?'':a.fichaActualizada?`<span class="btn btn-ghost btn-sm btn-icon" title="Ficha 2027 actualizada el ${esc(a.fichaActualizada)}" style="cursor:default;color:var(--success)">📋<span class="solo-movil"> Ficha al día</span></span>`:`<button class="btn btn-wa btn-sm btn-icon" title="${a.reinscToken?'Reenviar':'Enviar'} enlace de reinscripción por WhatsApp" onclick="enviarReinscripcion(${a.id})">${a.reinscToken?'⏳':'📲'}<span class="solo-movil"> ${a.reinscToken?'Reenviar ficha':'Enviar ficha'}</span></button>`}
+            <button class="btn btn-ghost btn-sm btn-icon" title="Historial pagos" onclick="verHistorialPagos(${a.id})">💰<span class="solo-movil"> Pagos</span></button>
+            ${soloLectura?'':`<button class="btn btn-danger btn-sm btn-icon" title="Retirar" onclick="retirarAlumna(${a.id})">🚪<span class="solo-movil"> Retirar</span></button>`}
           </div>
         </td>
       </tr>`;
@@ -390,5 +390,6 @@ function verHistorialPagos(id){
     }).join('');
   }
   document.getElementById('modal-hist-body').innerHTML=html;
+  document.getElementById('modal-hist-pie').innerHTML='';
   abrirModal('modal-hist-pagos');
 }
